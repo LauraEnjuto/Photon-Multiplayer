@@ -1,31 +1,50 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
 using Photon.Pun;
 using Photon.Realtime;
+using TMPro;
+using UnityEngine;
 
+/// <summary>
+/// Lobby screen: creates or joins an online room by its name.
+/// </summary>
 public class CreateAndJoinRooms : MonoBehaviourPunCallbacks
 {
-    public TMP_InputField createInput;
-    public TMP_InputField joinInput;
+    #region Inspector
 
+    [Header("References")]
+    [Tooltip("Name of the room to create.")]
+    [SerializeField] private TMP_InputField createInput;
+
+    [Tooltip("Name of the room to join.")]
+    [SerializeField] private TMP_InputField joinInput;
+
+    #endregion
+
+    #region Public API
+
+    /// <summary>
+    /// Creates a room for up to 4 players. Called by the Create button.
+    /// </summary>
     public void CreateRoom()
     {
-        //We modified the settings for Room Options so only 4 players can enter the room
         RoomOptions roomOptions = new RoomOptions();
         roomOptions.MaxPlayers = 4;
-        SoundManager.instance.PlaySFX("Button");
+
+        SoundManager.Instance.PlaySFX("Button");
         PhotonNetwork.CreateRoom(createInput.text, roomOptions);
     }
 
+    /// <summary>
+    /// Joins an existing room. Called by the Join button.
+    /// </summary>
     public void JoinRoom()
     {
-        SoundManager.instance.PlaySFX("Button");
+        SoundManager.Instance.PlaySFX("Button");
         PhotonNetwork.JoinRoom(joinInput.text);
     }
 
+    /// <summary>
+    /// Photon callback: goes to the waiting room.
+    /// </summary>
     public override void OnJoinedRoom()
     {
         //The solo mode loads the waiting room by itself
@@ -33,4 +52,6 @@ public class CreateAndJoinRooms : MonoBehaviourPunCallbacks
 
         PhotonNetwork.LoadLevel("WaitingRoom");
     }
+
+    #endregion
 }

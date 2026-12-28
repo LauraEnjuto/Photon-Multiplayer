@@ -48,7 +48,7 @@ public class BotPlayer : MonoBehaviour
 
     private void Update()
     {
-        if (!GameController.instance.gamePlaying)
+        if (!GameController.Instance.IsPlaying)
         {
             animator.SetBool("IsMoving", false);
             return;
@@ -93,8 +93,8 @@ public class BotPlayer : MonoBehaviour
         actorNumber = newActorNumber;
         speed = Random.Range(minSpeed, maxSpeed);
 
-        NamesManager.instance.UpdatePlayerName(actorNumber, botName);
-        ScoreManager.instance.UpdatePlayerScore(actorNumber, score);
+        NamesManager.Instance.UpdatePlayerName(actorNumber, botName);
+        ScoreManager.Instance.UpdatePlayerScore(actorNumber, score);
     }
 
     #endregion
@@ -117,7 +117,7 @@ public class BotPlayer : MonoBehaviour
     private void Collect(GameObject coin, int points)
     {
         score += points;
-        ScoreManager.instance.UpdatePlayerScore(actorNumber, score);
+        ScoreManager.Instance.UpdatePlayerScore(actorNumber, score);
         PhotonNetwork.Destroy(coin);
 
         //Wait a moment before looking for the next coin, so the bots can be beaten

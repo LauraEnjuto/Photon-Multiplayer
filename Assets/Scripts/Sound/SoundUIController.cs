@@ -1,57 +1,73 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
+/// <summary>
+/// Sound settings panel, opened and closed with Escape.
+/// </summary>
 public class SoundUIController : MonoBehaviour
 {
-    public Slider _musicSlider, _sfxSlider;
-    public GameObject soundCanvas;
+    #region Inspector
 
-    private bool isCanvasActive = false;
-    SoundManager soundManager;
+    [Header("References")]
+    [Tooltip("Slider with the music volume.")]
+    [FormerlySerializedAs("_musicSlider")]
+    [SerializeField] private Slider musicSlider;
 
-    private void Start()
-    {
-        if (soundManager == null)
-        {
-            soundManager = SoundManager.instance;
-            if (soundManager == null)
-            {
-                Debug.LogError("Sound Manager instance not found!");
-                return;
-            }
-        }
-    }
+    [Tooltip("Slider with the effects volume.")]
+    [FormerlySerializedAs("_sfxSlider")]
+    [SerializeField] private Slider sfxSlider;
 
-    public void ToggleMusic()
-    {
-        soundManager.ToggleMusic();
-    }
+    [Tooltip("Canvas with the settings panel.")]
+    [SerializeField] private GameObject soundCanvas;
 
-    public void ToggleSFX()
-    {
-        soundManager.ToggleSFX();
-    }
+    #endregion
 
-    public void MusicVolume()
-    {
-        soundManager.MusicVolume(_musicSlider.value);
-    }
-
-    public void SFXVolume()
-    {
-        soundManager.SFXVolume(_sfxSlider.value);
-    }
+    #region Unity Lifecycle
 
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            isCanvasActive = !isCanvasActive;
-            soundCanvas.SetActive(isCanvasActive);
+            soundCanvas.SetActive(!soundCanvas.activeSelf);
         }
-
     }
 
+    #endregion
+
+    #region Public API
+
+    /// <summary>
+    /// Mutes or unmutes the music. Called by the music button.
+    /// </summary>
+    public void ToggleMusic()
+    {
+        SoundManager.Instance.ToggleMusic();
+    }
+
+    /// <summary>
+    /// Mutes or unmutes the effects. Called by the effects button.
+    /// </summary>
+    public void ToggleSFX()
+    {
+        SoundManager.Instance.ToggleSFX();
+    }
+
+    /// <summary>
+    /// Applies the music slider. Called when its value changes.
+    /// </summary>
+    public void MusicVolume()
+    {
+        SoundManager.Instance.MusicVolume(musicSlider.value);
+    }
+
+    /// <summary>
+    /// Applies the effects slider. Called when its value changes.
+    /// </summary>
+    public void SFXVolume()
+    {
+        SoundManager.Instance.SFXVolume(sfxSlider.value);
+    }
+
+    #endregion
 }

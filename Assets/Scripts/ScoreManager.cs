@@ -1,117 +1,92 @@
-using System.Collections;
+using System;
 using System.Collections.Generic;
-using UnityEngine;
 using Photon.Pun;
-using TMPro;
+using UnityEngine;
 
-public class ScoreManager : MonoBehaviourPunCallbacks
+/// <summary>
+/// Keeps the score of every player, by actor number, until the final screen.
+/// </summary>
+public class ScoreManager : MonoBehaviour
 {
-    #region Singleton
-    public static ScoreManager instance;
+    #region Private Fields
 
-    //Raised on every client when a score is added or updated
-    public static event System.Action OnScoreChanged;
-    #endregion
-
-    #region Variables
-
-    public Dictionary<int, int> playerScores = new Dictionary<int, int>();
-
-    [HideInInspector] public int player1Score;
-    [HideInInspector] public int player2Score;
-    [HideInInspector] public int player3Score;
-    [HideInInspector] public int player4Score;
-
+    private readonly Dictionary<int, int> playerScores = new Dictionary<int, int>();
     private PhotonView view;
 
-    private bool destroyOnNextLoad = false;
+    #endregion
+
+    #region Properties
+
+    public static ScoreManager Instance { get; private set; }
+
+    public IReadOnlyDictionary<int, int> PlayerScores => playerScores;
 
     #endregion
 
-    #region Unity Methods
+    #region Events
+
+    //Raised on every client when a score is added or updated
+    public static event Action OnScoreChanged;
+
+    #endregion
+
+    #region Unity Lifecycle
 
     private void Awake()
     {
-        instance = this;
-
+        Instance = this;
         view = GetComponent<PhotonView>();
+        DontDestroyOnLoad(gameObject);
     }
 
-    //Ask the players that are already in the game for their scores, in case we joined late
     private void Start()
     {
-        view.RPC("RequestScoresRPC", RpcTarget.Others);
-    }
-
-    private void Update()
-    {
-        if (destroyOnNextLoad)
-        {
-            //Local destroy: every client removes its own copy
-            Destroy(gameObject);
-        }
-        else
-        {
-            DontDestroyOnLoad(gameObject);
-        }
+        //Ask the players that are already in the game for their scores, in case we joined late
+        view.RPC(nameof(RequestScoresRPC), RpcTarget.Others);
     }
 
     #endregion
 
-    #region RPC Methods
-    //Method to update the player's score for all players in the network
+    #region Public API
+
+    /// <summary>
+    /// Sends a player's score to all the players in the room.
+    /// </summary>
     public void UpdatePlayerScore(int actorNumber, int score)
     {
-        view.RPC("UpdateScoreRPC", RpcTarget.All, actorNumber, score);
+        view.RPC(nameof(UpdateScoreRPC), RpcTarget.All, actorNumber, score);
     }
 
-    //RPC Method invoked on all clients to update each player's score
+    /// <summary>
+    /// Returns the score of a player, or 0 if there is no such player.
+    /// </summary>
+    public int GetPlayerScore(int actorNumber)
+    {
+        return playerScores.TryGetValue(actorNumber, out int score) ? score : 0;
+    }
+
+    #endregion
+
+    #region Private Methods
+
     [PunRPC]
     private void UpdateScoreRPC(int actorNumber, int score)
     {
-        if (playerScores.ContainsKey(actorNumber))
-        {
-            playerScores[actorNumber] = score;
-        }
-        else
-        {
-            playerScores.Add(actorNumber, score);
-        }
-
+        playerScores[actorNumber] = score;
         OnScoreChanged?.Invoke();
     }
 
-    //RPC Method where each player answers with their own score to the player that asked
+    //Each player answers with their own score to the player that asked
     [PunRPC]
     private void RequestScoresRPC(PhotonMessageInfo info)
     {
         int myNumber = PhotonNetwork.LocalPlayer.ActorNumber;
 
-        if (playerScores.ContainsKey(myNumber))
+        if (playerScores.TryGetValue(myNumber, out int myScore))
         {
-            view.RPC("UpdateScoreRPC", info.Sender, myNumber, playerScores[myNumber]);
+            view.RPC(nameof(UpdateScoreRPC), info.Sender, myNumber, myScore);
         }
-    }
-    #endregion
-
-    #region Public Methods
-    //Set the flag to destroy this object on next scene load
-    public void DestroyThisOnLoad()
-    {
-        destroyOnNextLoad = true;
     }
 
-    //Method to get the player score based on his actor number
-    public int GetPlayerScore(int playerNumber)
-    {
-        if (ScoreManager.instance.playerScores.ContainsKey(playerNumber))
-        {
-            return ScoreManager.instance.playerScores[playerNumber];
-        }
-        else
-        {
-            return 0; 
-        }
-    }
     #endregion
 }

@@ -1,98 +1,109 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
 using Photon.Pun;
+using UnityEngine;
+using UnityEngine.Serialization;
+using UnityEngine.UI;
 
+/// <summary>
+/// Lets the local player sprint with left shift while there is stamina.
+/// </summary>
 public class Sprinter : MonoBehaviour
 {
-    #region Variables
+    #region Inspector
 
-    public MovementStateManager playerMov;
-    public Animator anim;
-    
-    private float maxStamina = 1f;
-    private float stamina = 1f;    
-    private float runSpeed;
+    [Header("References")]
+    [Tooltip("Movement script whose speed changes when sprinting.")]
+    [FormerlySerializedAs("playerMov")]
+    [SerializeField] private MovementStateManager playerMovement;
+
+    [Tooltip("Animator of the character model.")]
+    [FormerlySerializedAs("anim")]
+    [SerializeField] private Animator animator;
+
+    #endregion
+
+    #region Private Fields
+
+    //A full stamina bar lasts one second and needs four seconds to refill
+    private const float MaxStamina = 1f;
+    private const float RefillPerSecond = 0.25f;
+    private const float SprintSpeedMultiplier = 4f;
+    private const float WalkAnimationSpeed = 1f;
+    private const float SprintAnimationSpeed = 3f;
+
+    private float stamina = MaxStamina;
     private float walkSpeed;
-    private bool isRunning;
-
-    private Slider visualStaminaBar;
+    private bool isSprinting;
+    private Slider staminaBar;
     private PhotonView view;
 
     #endregion
 
-    #region Unity Methods
+    #region Unity Lifecycle
 
     private void Awake()
     {
-        visualStaminaBar = GameObject.FindGameObjectWithTag("Sprinter").GetComponent<Slider>();
+        view = GetComponent<PhotonView>();
+
+        //The player is created at runtime, so the scene bar can't be set in the inspector
+        staminaBar = GameObject.FindGameObjectWithTag("Sprinter").GetComponent<Slider>();
     }
 
     private void Start()
     {
-        playerMov = playerMov.GetComponent<MovementStateManager>();
-        view = GetComponent<PhotonView>();
-        walkSpeed = playerMov.moveSpeed;
-        runSpeed = walkSpeed * 4;
+        walkSpeed = playerMovement.MoveSpeed;
     }
 
     private void Update()
     {
-        if (view.IsMine) Sprint();
+        if (!view.IsMine) return;
+
+        if (!GameController.Instance.IsPlaying)
+        {
+            staminaBar.gameObject.SetActive(false);
+            return;
+        }
+
+        ReadInput();
+        UpdateStamina();
+        staminaBar.value = stamina;
     }
 
     #endregion
 
     #region Private Methods
-    //Method to check if the player is running
-    private void SetRunning(bool isRunning)
+
+    private void ReadInput()
     {
-        this.isRunning = isRunning;
-        playerMov.moveSpeed = isRunning ? runSpeed : walkSpeed;
-    }
-
-    //Method to sprint
-    private void Sprint()
-    {
-        if (GameController.instance.gamePlaying)
-        {          
-            visualStaminaBar.value = stamina;
-
-            if (Input.GetKeyDown(KeyCode.LeftShift) && playerMov.dir.magnitude >= 0.1f)
-            {
-                SetRunning(true);
-                anim.SetFloat("Speed", 3f);
-            }
-
-            if (Input.GetKeyUp(KeyCode.LeftShift))
-            {
-                SetRunning(false);
-                anim.SetFloat("Speed", 1f);
-            }
-
-            if (isRunning)
-            {
-                stamina -= Time.deltaTime;
-                if (stamina < 0)
-                {
-                    stamina = 0;
-                    SetRunning(false);
-                    anim.SetFloat("Speed", 1f);
-                }
-            }
-
-            //Refill the stamina bar if the player is not running
-            else if (stamina < maxStamina && isRunning == false)
-            {
-                stamina += Time.deltaTime / 4;
-            }
-        }
-
-        else
+        if (Input.GetKeyDown(KeyCode.LeftShift) && playerMovement.IsMoving)
         {
-            visualStaminaBar.gameObject.SetActive(false);
+            SetSprinting(true);
+        }
+
+        if (Input.GetKeyUp(KeyCode.LeftShift))
+        {
+            SetSprinting(false);
         }
     }
+
+    private void UpdateStamina()
+    {
+        if (!isSprinting)
+        {
+            stamina = Mathf.Min(MaxStamina, stamina + RefillPerSecond * Time.deltaTime);
+            return;
+        }
+
+        stamina = Mathf.Max(0f, stamina - Time.deltaTime);
+
+        if (stamina <= 0f) SetSprinting(false);
+    }
+
+    private void SetSprinting(bool shouldSprint)
+    {
+        isSprinting = shouldSprint;
+        playerMovement.MoveSpeed = shouldSprint ? walkSpeed * SprintSpeedMultiplier : walkSpeed;
+        animator.SetFloat("Speed", shouldSprint ? SprintAnimationSpeed : WalkAnimationSpeed);
+    }
+
     #endregion
 }

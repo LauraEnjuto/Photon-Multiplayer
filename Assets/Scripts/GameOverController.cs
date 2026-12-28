@@ -1,93 +1,73 @@
-using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
-using TMPro;
-using UnityEngine.UI;
 using Photon.Pun;
+using TMPro;
+using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
-public class GameOverController : MonoBehaviourPunCallbacks
+/// <summary>
+/// Final screen: shows the scores and handles the Title, Replay and Quit buttons.
+/// </summary>
+public class GameOverController : MonoBehaviour
 {
-    #region Variables
+    #region Inspector
 
     [Header("Button Settings")]
-    public Button titleButton;
-    public Button replayButton;
-    public Button quitButton;
+    [Tooltip("Goes back to the title screen.")]
+    [SerializeField] private Button titleButton;
+
+    [Tooltip("Starts another match.")]
+    [SerializeField] private Button replayButton;
+
+    [Tooltip("Closes the game. Hidden on the web.")]
+    [SerializeField] private Button quitButton;
 
     [Header("Score Settings")]
-    public TMP_Text p1ScoreTMP;
-    public TMP_Text p2ScoreTMP;
-    public TMP_Text p3ScoreTMP;
-    public TMP_Text p4ScoreTMP;
+    [Tooltip("Score of player 1.")]
+    [SerializeField] private TMP_Text p1ScoreTMP;
+
+    [Tooltip("Score of player 2.")]
+    [SerializeField] private TMP_Text p2ScoreTMP;
+
+    [Tooltip("Score of player 3.")]
+    [SerializeField] private TMP_Text p3ScoreTMP;
+
+    [Tooltip("Score of player 4.")]
+    [SerializeField] private TMP_Text p4ScoreTMP;
 
     [Header("Player Name Settings")]
-    public TMP_Text p1NameTMP;
-    public TMP_Text p2NameTMP;
-    public TMP_Text p3NameTMP;
-    public TMP_Text p4NameTMP;
+    [Tooltip("Name of player 1.")]
+    [SerializeField] private TMP_Text p1NameTMP;
 
-    private PhotonView view;
+    [Tooltip("Name of player 2.")]
+    [SerializeField] private TMP_Text p2NameTMP;
 
-    private ScoreManager scoreManager;
-    private NamesManager namesManager;
-    private ChooseAName chooseAName;
-    private SoundManager soundManager;
+    [Tooltip("Name of player 3.")]
+    [SerializeField] private TMP_Text p3NameTMP;
+
+    [Tooltip("Name of player 4.")]
+    [SerializeField] private TMP_Text p4NameTMP;
 
     #endregion
 
-    #region Unity Methods
-    void Start()
+    #region Private Fields
+
+    //Time to hear the button sound before changing the scene
+    private const float ButtonDelaySeconds = 0.1f;
+
+    #endregion
+
+    #region Unity Lifecycle
+
+    private void Start()
     {
-        view = GetComponent<PhotonView>();
-                
-        if (scoreManager == null)
-        {
-            scoreManager = ScoreManager.instance;
-            if (scoreManager == null)
-            {
-                Debug.LogError("ScoreManager instance not found!");
-                return;
-            }
-        }
-
-        if (namesManager == null)
-        {
-            namesManager = NamesManager.instance;
-            if (namesManager == null)
-            {
-                Debug.LogError("NamesManager instance not found!");
-                return;
-            }
-        }
-
-        if (chooseAName == null)
-        {
-            chooseAName = ChooseAName.instance;
-            if (chooseAName == null)
-            {
-                Debug.LogError("ChooseAName instance not found!");
-                return;
-            }
-        }
-
-        if (soundManager == null)
-        {
-            soundManager = SoundManager.instance;
-            if (soundManager == null)
-            {
-                Debug.LogError("ChooseAName instance not found!");
-                return;
-            }
-        }
-
         DisplayScores();
         DisplayNames();
 
-        soundManager.PlayMusic("TitleTheme");
-        titleButton.onClick.AddListener(ReturnToTitleAfterSound);
-        replayButton.onClick.AddListener(ReplayAfterSound);
-        quitButton.onClick.AddListener(QuitAfterSound);
+        SoundManager.Instance.PlayMusic("TitleTheme");
+        titleButton.onClick.AddListener(() => InvokeAfterSound(nameof(ReturnToTitle)));
+        replayButton.onClick.AddListener(() => InvokeAfterSound(nameof(Replay)));
+        quitButton.onClick.AddListener(() => InvokeAfterSound(nameof(QuitApplication)));
 
         //A web page can't be closed from the game
         if (Application.platform == RuntimePlatform.WebGLPlayer)
@@ -95,127 +75,84 @@ public class GameOverController : MonoBehaviourPunCallbacks
             quitButton.gameObject.SetActive(false);
         }
     }
+
     #endregion
 
-    #region Public Methods
-    //Method to display all player scores in the scoreboard
-    public void DisplayScores()
+    #region Private Methods
+
+    private void DisplayScores()
     {
-        foreach (var player in scoreManager.playerScores)
+        TMP_Text[] scoreTexts = { p1ScoreTMP, p2ScoreTMP, p3ScoreTMP, p4ScoreTMP };
+
+        foreach (KeyValuePair<int, int> playerScore in ScoreManager.Instance.PlayerScores)
         {
-            switch (player.Key)
-            {
-                case 1:
-                    p1ScoreTMP.text = player.Value.ToString();
-                    break;
-                case 2:
-                    p2ScoreTMP.text = player.Value.ToString();
-                    break;
-                case 3:
-                    p3ScoreTMP.text = player.Value.ToString();
-                    break;
-                case 4:
-                    p4ScoreTMP.text = player.Value.ToString();
-                    break;
-                default:
-                    Debug.LogWarning("Invalid player key: " + player.Key);
-                    break;
-            }
+            SetPlayerText(scoreTexts, playerScore.Key, playerScore.Value.ToString());
         }
     }
 
-    //Method to display all player names in the scoreboard
-    public void DisplayNames()
+    private void DisplayNames()
     {
-        foreach (var player in namesManager.playerNames)
+        TMP_Text[] nameTexts = { p1NameTMP, p2NameTMP, p3NameTMP, p4NameTMP };
+
+        foreach (KeyValuePair<int, string> playerName in NamesManager.Instance.PlayerNames)
         {
-            switch (player.Key)
-            {
-                case 1:
-                    p1NameTMP.text = player.Value;
-                    break;
-                case 2:
-                    p2NameTMP.text = player.Value;
-                    break;
-                case 3:
-                    p3NameTMP.text = player.Value;
-                    break;
-                case 4:
-                    p4NameTMP.text = player.Value;
-                    break;
-                default:
-                    Debug.LogWarning("Invalid player key: " + player.Key);
-                    break;
-            }
+            SetPlayerText(nameTexts, playerName.Key, playerName.Value);
         }
     }
 
-    //Method to return to title screen
-    public void ReturnToTitle()
-    {       
-        scoreManager.DestroyThisOnLoad();
-        chooseAName.DestroyThisOnLoad();
-        namesManager.DestroyThisOnLoad();
-        soundManager.DestroyThisOnLoad();
+    private void SetPlayerText(TMP_Text[] playerTexts, int actorNumber, string text)
+    {
+        if (actorNumber < 1 || actorNumber > playerTexts.Length)
+        {
+            Debug.LogWarning($"Invalid player number: {actorNumber}");
+            return;
+        }
 
-        PhotonNetwork.Disconnect();
+        playerTexts[actorNumber - 1].text = text;
+    }
+
+    private void InvokeAfterSound(string methodName)
+    {
+        SoundManager.Instance.PlaySFX("Button");
+        Invoke(methodName, ButtonDelaySeconds);
+    }
+
+    private void ReturnToTitle()
+    {
+        LeaveMatch();
+        Destroy(ChooseAName.Instance.gameObject);
+        Destroy(SoundManager.Instance.gameObject);
 
         SceneManager.LoadScene("TitleScreen");
     }
 
-    //Method to return to loading screen
-    public void Replay()
-    {       
-        if (PhotonNetwork.OfflineMode)
+    private void Replay()
+    {
+        bool isSolo = PhotonNetwork.OfflineMode;
+        LeaveMatch();
+
+        //The solo mode plays again with the same name
+        if (isSolo)
         {
-            ReplaySolo();
+            SoloMode.StartRoom();
             return;
         }
 
-        scoreManager.DestroyThisOnLoad();
-        chooseAName.DestroyThisOnLoad();
-        namesManager.DestroyThisOnLoad();
-
-        PhotonNetwork.Disconnect();
-
+        Destroy(ChooseAName.Instance.gameObject);
         SceneManager.LoadScene("LoadingScene");
     }
 
-    //Method to play solo again with the same name
-    private void ReplaySolo()
+    private void LeaveMatch()
     {
-        scoreManager.DestroyThisOnLoad();
-        namesManager.DestroyThisOnLoad();
-
+        Destroy(ScoreManager.Instance.gameObject);
+        Destroy(NamesManager.Instance.gameObject);
         PhotonNetwork.Disconnect();
-
-        SoloMode.StartRoom();
     }
 
-    //Method to close and quit the application
-    public void QuitApplication()
-    {       
+    private void QuitApplication()
+    {
         Application.Quit();
     }
 
-    public void QuitAfterSound()
-    {
-        soundManager.PlaySFX("Button");
-        Invoke("QuitApplication", 0.1f);
-    }
-
-    public void ReturnToTitleAfterSound()
-    {
-        soundManager.PlaySFX("Button");
-        Invoke("ReturnToTitle", 0.1f);
-    }
-
-    public void ReplayAfterSound()
-    {
-        soundManager.PlaySFX("Button");
-        Invoke("Replay", 0.1f);
-    }
     #endregion
-
-
 }

@@ -26,7 +26,7 @@ public class SoloButton : MonoBehaviour
 
         isStarting = true;
         SoloMode.IsSelected = true;
-        SoundManager.instance.PlaySFX("Button");
+        SoundManager.Instance.PlaySFX("Button");
 
         StartCoroutine(StartSolo());
     }
@@ -45,7 +45,7 @@ public class SoloButton : MonoBehaviour
         }
 
         //In the lobby the player already has a name
-        if (ChooseAName.instance != null)
+        if (ChooseAName.Instance != null)
         {
             SoloMode.StartRoom();
         }

@@ -1,51 +1,68 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
 using TMPro;
+using UnityEngine;
 
+/// <summary>
+/// Moves the letters of a text up and down like a wave.
+/// </summary>
 public class LoadingAnimation : MonoBehaviour
 {
-    #region Variables
+    #region Inspector
 
-    public float waveSpeed = 3f;
-    public TMP_Text loadText;
+    [Header("Animation")]
+    [Tooltip("Speed of the wave.")]
+    [SerializeField] private float waveSpeed = 3f;
+
+    [Tooltip("Text to animate.")]
+    [SerializeField] private TMP_Text loadText;
 
     #endregion
 
-    #region Unity Methods
+    #region Private Fields
 
-    void Update()
+    private const float WaveHeight = 10f;
+    private const float WaveFrequency = 0.01f;
+    private const int VerticesPerCharacter = 4;
+
+    #endregion
+
+    #region Unity Lifecycle
+
+    private void Update()
     {
-        //We need to ensure that the text mesh is updated
+        //Reset the letters to their original position before moving them
         loadText.ForceMeshUpdate();
-        var textInfo = loadText.textInfo;
 
-        //Loop through each char in the text
+        MoveCharacters(loadText.textInfo);
+        ApplyMeshes(loadText.textInfo);
+    }
+
+    #endregion
+
+    #region Private Methods
+
+    private void MoveCharacters(TMP_TextInfo textInfo)
+    {
         for (int i = 0; i < textInfo.characterCount; i++)
         {
-            var charInfo = textInfo.characterInfo[i];
+            TMP_CharacterInfo character = textInfo.characterInfo[i];
+            if (!character.isVisible) continue;
 
-            //If char is not visible, skip to the next one
-            if (!charInfo.isVisible)
+            Vector3[] vertices = textInfo.meshInfo[character.materialReferenceIndex].vertices;
+
+            for (int j = 0; j < VerticesPerCharacter; j++)
             {
-                continue;
-            }
-
-            //Get the vertices of the current char
-            var verts = textInfo.meshInfo[charInfo.materialReferenceIndex].vertices;
-
-            //Apply the wave animation to each vertex of the current char
-            for (int j = 0; j < 4; j++)
-            {
-                var orig = verts[charInfo.vertexIndex + j];
-                verts[charInfo.vertexIndex + j] = orig + new Vector3(0, Mathf.Sin(Time.time * waveSpeed + orig.x * 0.01f) * 10f, 0);
+                int vertexIndex = character.vertexIndex + j;
+                float wavePhase = Time.time * waveSpeed + vertices[vertexIndex].x * WaveFrequency;
+                vertices[vertexIndex].y += Mathf.Sin(wavePhase) * WaveHeight;
             }
         }
+    }
 
-        //Update the mesh for each char
+    private void ApplyMeshes(TMP_TextInfo textInfo)
+    {
         for (int i = 0; i < textInfo.meshInfo.Length; i++)
         {
-            var meshInfo = textInfo.meshInfo[i];
+            TMP_MeshInfo meshInfo = textInfo.meshInfo[i];
             meshInfo.mesh.vertices = meshInfo.vertices;
             loadText.UpdateGeometry(meshInfo.mesh, i);
         }

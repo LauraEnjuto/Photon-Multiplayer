@@ -1,28 +1,37 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
 using DG.Tweening;
 using TMPro;
+using UnityEngine;
+using UnityEngine.Serialization;
 
+/// <summary>
+/// Makes a text grow and shrink in a loop to catch the player's eye.
+/// </summary>
 public class ScaleTextAnimation : MonoBehaviour
 {
-    #region Variables
-    public TMP_Text text;
-    public float scaleFactor = 1.1f; 
-    public float duration = 0.4f;
+    #region Inspector
+
+    [Header("Animation")]
+    [Tooltip("Text to animate.")]
+    [SerializeField] private TMP_Text text;
+
+    [Tooltip("Largest scale of the text.")]
+    [SerializeField, Min(0f)] private float scaleFactor = 1.1f;
+
+    [Tooltip("Time to grow or shrink, in seconds.")]
+    [FormerlySerializedAs("duration")]
+    [SerializeField, Min(0.01f)] private float durationSeconds = 0.4f;
+
     #endregion
 
-    #region Unity Methods
-    void Start()
+    #region Unity Lifecycle
+
+    private void Start()
     {
-        ScaleTextYoyoAnimation();
+        text.transform.DOScale(scaleFactor, durationSeconds)
+            .SetLoops(-1, LoopType.Yoyo)
+            .SetEase(Ease.Linear)
+            .SetLink(text.gameObject);
     }
-    #endregion
 
-    #region Private Methods
-    private void ScaleTextYoyoAnimation()
-    {        
-        text.transform.DOScale(scaleFactor, duration).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.Linear);
-    }
     #endregion
 }

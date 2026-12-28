@@ -1,126 +1,137 @@
 using Photon.Pun;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
+/// <summary>
+/// Moves the local player with the keyboard and plays its animation and steps.
+/// </summary>
 public class MovementStateManager : MonoBehaviour
 {
-    #region Variables
+    #region Inspector
+
+    [Header("Movement")]
+    [Tooltip("Walking speed, in meters per second.")]
+    [SerializeField, Min(0f)] private float moveSpeed = 3f;
 
     [Header("References")]
-    public float moveSpeed = 3;
-    public Animator anim;
-    public CharacterController controller;    
-    public Rigidbody rb;    
-    public GameObject TPCam;
+    [Tooltip("Animator of the character model.")]
+    [FormerlySerializedAs("anim")]
+    [SerializeField] private Animator animator;
 
-    //Audio
-    private float minPitch = 0.5f;
-    private float maxPitch = 1.5f;
-    SoundManager soundManager;
+    [Tooltip("Controller that moves the player.")]
+    [FormerlySerializedAs("controller")]
+    [SerializeField] private CharacterController characterController;
 
-    [HideInInspector] public Vector3 dir;
+    [Tooltip("Rigidbody that is frozen when the match ends.")]
+    [FormerlySerializedAs("rb")]
+    [SerializeField] private Rigidbody playerRigidbody;
 
-    private float turnSmoothTime = 0.1f;
-    private float turnSmoothVelocity;
-    private Transform cam;
-    private PhotonView view;
-
-    private float hzInput, vInput;
-    private float targetAngle, angle;
+    [Tooltip("Camera that follows the player. Only active for the local player.")]
+    [FormerlySerializedAs("TPCam")]
+    [SerializeField] private GameObject thirdPersonCamera;
 
     #endregion
 
-    #region Unity Methods
+    #region Private Fields
+
+    private const float MinStepPitch = 0.5f;
+    private const float MaxStepPitch = 1.5f;
+    private const float TurnSmoothSeconds = 0.1f;
+
+    private float turnVelocity;
+    private Vector3 moveDirection;
+    private Transform mainCamera;
+    private PhotonView view;
+
+    #endregion
+
+    #region Properties
+
+    public float MoveSpeed
+    {
+        get => moveSpeed;
+        set => moveSpeed = value;
+    }
+
+    public bool IsMoving => moveDirection.magnitude >= 0.1f;
+
+    #endregion
+
+    #region Unity Lifecycle
 
     private void Awake()
     {
-        cam = GameObject.FindGameObjectWithTag("Main Camera").GetComponent<Transform>();
+        //The player is created at runtime, so the scene camera can't be set in the inspector
+        mainCamera = GameObject.FindGameObjectWithTag("Main Camera").transform;
+        view = GetComponent<PhotonView>();
     }
 
     private void Start()
     {
-        view = GetComponent<PhotonView>();
-
-        if (soundManager == null)
-        {
-            soundManager = SoundManager.instance;
-            if (soundManager == null)
-            {
-                Debug.LogError("Sound Manager instance not found!");
-                return;
-            }
-        }
-
         if (view.IsMine)
         {
-            TPCam.SetActive(true);
+            thirdPersonCamera.SetActive(true);
         }
     }
 
     private void Update()
     {
-        //Allow movement only for the local player
-        if (view.IsMine)
+        if (!view.IsMine) return;
+
+        if (!GameController.Instance.IsPlaying)
         {
-            if (GameController.instance.gamePlaying)
-            {
-                GetDirectionAndMove();
-            }
-
-            else
-            {
-                rb.constraints = RigidbodyConstraints.FreezePosition;
-                anim.SetBool("IsMoving", false);
-
-                soundManager.stepsSource.Stop();
-            }
+            StopMoving();
+            return;
         }
+
+        Move();
+        UpdateSteps();
+        animator.SetBool("IsMoving", IsMoving);
     }
 
     #endregion
 
     #region Private Methods
-    //Method to calculate movement direction and move the player
-    private void GetDirectionAndMove()
+
+    private void Move()
     {
-        //Get hor and ver input from the player
-        hzInput = Input.GetAxisRaw("Horizontal");
-        vInput = Input.GetAxisRaw("Vertical");
+        float horizontalInput = Input.GetAxisRaw("Horizontal");
+        float verticalInput = Input.GetAxisRaw("Vertical");
 
-        //Calculate move dir based on player input
-        dir = transform.forward * vInput + transform.right * hzInput;        
-        
-        //Calculate the target rotation angle
-        targetAngle = Mathf.Atan2(dir.x, dir.z) * Mathf.Deg2Rad + cam.eulerAngles.y;
-        //Smooth the rotation
-        angle = Mathf.SmoothDampAngle(transform.eulerAngles.y, targetAngle, ref turnSmoothVelocity, turnSmoothTime);
-        transform.rotation = Quaternion.Euler(0f, angle, 0f);        
+        moveDirection = transform.forward * verticalInput + transform.right * horizontalInput;
 
-        //Normalize direction so the player doesn't go faster when moving diagonally
-        controller.Move(dir.normalized * moveSpeed * Time.deltaTime);
+        //The player always looks where the camera looks
+        float angleDegrees = Mathf.SmoothDampAngle(transform.eulerAngles.y, mainCamera.eulerAngles.y, ref turnVelocity, TurnSmoothSeconds);
+        transform.rotation = Quaternion.Euler(0f, angleDegrees, 0f);
 
-        //Update move animation and audio based on player input
-        if (dir.magnitude >= 0.1f)
-        {
-            //Audio
-            if(!soundManager.stepsSource.isPlaying)
-                soundManager.PlaySteps("Footsteps");
-
-            soundManager.stepsSource.pitch = UnityEngine.Random.Range(minPitch, maxPitch);
-
-            //Anim
-            anim.SetBool("IsMoving", true);
-        }
-        else
-        {
-            //Audio
-            soundManager.stepsSource.Stop();
-
-            //Anim
-            anim.SetBool("IsMoving", false);
-        }            
+        //Normalize the direction so the player doesn't go faster when moving diagonally
+        characterController.Move(moveDirection.normalized * moveSpeed * Time.deltaTime);
     }
-    #endregion
 
+    private void UpdateSteps()
+    {
+        AudioSource stepsSource = SoundManager.Instance.StepsSource;
+
+        if (!IsMoving)
+        {
+            stepsSource.Stop();
+            return;
+        }
+
+        if (!stepsSource.isPlaying)
+        {
+            SoundManager.Instance.PlaySteps("Footsteps");
+        }
+
+        stepsSource.pitch = Random.Range(MinStepPitch, MaxStepPitch);
+    }
+
+    private void StopMoving()
+    {
+        playerRigidbody.constraints = RigidbodyConstraints.FreezePosition;
+        animator.SetBool("IsMoving", false);
+        SoundManager.Instance.StepsSource.Stop();
+    }
+
+    #endregion
 }

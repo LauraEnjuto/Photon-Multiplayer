@@ -1,35 +1,60 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
 using Photon.Pun;
+using UnityEngine;
 
+/// <summary>
+/// Creates the local player in a random position of the spawn area.
+/// </summary>
 public class SpawnPlayer : MonoBehaviour
 {
-    #region Variables
-    public GameObject playerPrefabPlayer1;
-    public GameObject playerPrefabPlayer2;
-    public float minX, maxX, minY, maxY;
+    #region Inspector
+
+    [Header("Prefabs")]
+    [Tooltip("Character of the room owner.")]
+    [SerializeField] private GameObject playerPrefabPlayer1;
+
+    [Tooltip("Character of the other players.")]
+    [SerializeField] private GameObject playerPrefabPlayer2;
+
+    [Header("Spawn Area")]
+    [Tooltip("First limit on the X axis, in meters.")]
+    [SerializeField] private float minX;
+
+    [Tooltip("Second limit on the X axis, in meters.")]
+    [SerializeField] private float maxX;
+
+    [Tooltip("First limit on the Z axis, in meters.")]
+    [SerializeField] private float minY;
+
+    [Tooltip("Second limit on the Z axis, in meters.")]
+    [SerializeField] private float maxY;
+
     #endregion
 
-    #region Public Methods
+    #region Private Fields
+
+    private const float SpawnHeight = 0.6f;
+
+    #endregion
+
+    #region Public API
+
+    /// <summary>
+    /// Creates the local player for everyone in the room.
+    /// </summary>
     public void SpawnPlayerStart()
     {
-        Vector3 randomPosition = GetRandomPosition();
+        GameObject playerPrefab = PhotonNetwork.IsMasterClient ? playerPrefabPlayer1 : playerPrefabPlayer2;
 
-        if (PhotonNetwork.IsMasterClient) 
-        {
-            PhotonNetwork.Instantiate(playerPrefabPlayer1.name, randomPosition, Quaternion.identity);
-        }
-
-        else
-        {
-            PhotonNetwork.Instantiate(playerPrefabPlayer2.name, randomPosition, Quaternion.identity);
-        }
+        PhotonNetwork.Instantiate(playerPrefab.name, GetRandomPosition(), Quaternion.identity);
     }
 
+    /// <summary>
+    /// Returns a random position inside the spawn area.
+    /// </summary>
     public Vector3 GetRandomPosition()
     {
-        return new Vector3(Random.Range(minX, maxX), 0.6f, Random.Range(minY, maxY));
+        return new Vector3(Random.Range(minX, maxX), SpawnHeight, Random.Range(minY, maxY));
     }
+
     #endregion
 }

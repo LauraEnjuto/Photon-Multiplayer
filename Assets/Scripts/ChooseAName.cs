@@ -1,82 +1,64 @@
-using Photon.Pun;
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 
+/// <summary>
+/// Reads the player's name and keeps it between scenes until the game is over.
+/// </summary>
 public class ChooseAName : MonoBehaviour
 {
-    #region Singleton
-    public static ChooseAName instance;
+    #region Inspector
+
+    [Header("References")]
+    [Tooltip("Input field where the player types the name.")]
+    [FormerlySerializedAs("nameImput")]
+    [SerializeField] private TMP_InputField nameInput;
+
     #endregion
 
-    #region Variables
-    public TMP_InputField nameImput;
-    public string playerName;
+    #region Properties
 
-    private bool destroyOnNextLoad = false;
+    public static ChooseAName Instance { get; private set; }
+
+    public string PlayerName { get; private set; } = "";
+
     #endregion
 
-    #region Unity Methods
+    #region Unity Lifecycle
+
     private void Awake()
     {
-        instance = this;
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
     }
 
     private void Start()
     {
-        nameImput.onEndEdit.AddListener(OnInputEndEdit);        
+        nameInput.onEndEdit.AddListener(OnInputEndEdit);
     }
 
-    private void Update()
-    {
-        if (destroyOnNextLoad)
-        {
-            Destroy(gameObject);
-        }
-        else
-        {
-            DontDestroyOnLoad(gameObject);
-        }
-    }
-
-    #endregion
-
-    #region Public Methods
-
-    //Set the flag to destroy this object on next scene load
-    public void DestroyThisOnLoad()
-    {
-        destroyOnNextLoad = true;
-    }
     #endregion
 
     #region Private Methods
 
     private void OnInputEndEdit(string text)
     {
-        // If the return key is pressed, in this case Intro
-        if (Input.GetKeyDown(KeyCode.Return))
+        //The edit also ends when the player clicks outside the field
+        if (!Input.GetKeyDown(KeyCode.Return)) return;
+
+        PlayerName = text;
+
+        if (!SoloMode.IsSelected)
         {
-            //Set the player name to the text entered in the imput field
-            playerName = nameImput.text;
-
-            //The solo mode doesn't need the lobby
-            if (SoloMode.IsSelected)
-            {
-                if (string.IsNullOrWhiteSpace(playerName)) playerName = "Player";
-
-                SoloMode.StartRoom();
-                return;
-            }
-
-            //Load the next scene
             SceneManager.LoadScene("Lobby");
+            return;
         }
+
+        if (string.IsNullOrWhiteSpace(PlayerName)) PlayerName = "Player";
+
+        SoloMode.StartRoom();
     }
 
     #endregion
-
 }

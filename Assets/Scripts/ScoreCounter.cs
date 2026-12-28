@@ -1,125 +1,80 @@
 using Photon.Pun;
-using System.Collections;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
-
-public class ScoreCounter : MonoBehaviourPunCallbacks
+/// <summary>
+/// Counts the coins collected by a player and removes them from the game.
+/// </summary>
+public class ScoreCounter : MonoBehaviour
 {
-    #region Variables
+    #region Private Fields
 
-    [Header("Score Settings")]
-    private TMP_Text scoreCount;
-
-    [HideInInspector] public int currentScore;
-    public static ScoreCounter instance;
-    public ChooseAName chooseAName;
-    public string myName;
-
-    SoundManager soundManager;
-
-    [Header("Player Settings")]
-    private TMP_Text playerNumber;
-
-    public int playerId;
-    private int score;
-
-    public PhotonView view;
-    public ScoreManager sm;
+    private int currentScore;
+    private TMP_Text scoreText;
+    private TMP_Text playerNameText;
+    private PhotonView view;
 
     #endregion
 
-    #region Unity Methods
+    #region Unity Lifecycle
 
     private void Awake()
     {
-        chooseAName = GameObject.FindGameObjectWithTag("Name").GetComponent<ChooseAName>();
-        myName = chooseAName.playerName;
+        view = GetComponent<PhotonView>();
 
-        instance = this;
-
-        scoreCount = GameObject.FindGameObjectWithTag("Score").GetComponent<TMP_Text>();
-        sm = GameObject.FindGameObjectWithTag("ScoreManager").GetComponent<ScoreManager>();
-        playerNumber = GameObject.FindGameObjectWithTag("PlayerNum").GetComponent<TMP_Text>();
+        //The player is created at runtime, so the scene texts can't be set in the inspector
+        scoreText = GameObject.FindGameObjectWithTag("Score").GetComponent<TMP_Text>();
+        playerNameText = GameObject.FindGameObjectWithTag("PlayerNum").GetComponent<TMP_Text>();
     }
 
     private void Start()
     {
-        view = GetComponent<PhotonView>();
+        if (!view.IsMine) return;
 
-        if (soundManager == null)
+        string playerName = ChooseAName.Instance.PlayerName;
+        playerNameText.text = playerName;
+
+        NamesManager.Instance.UpdatePlayerName(view.Owner.ActorNumber, playerName);
+        ScoreManager.Instance.UpdatePlayerScore(view.Owner.ActorNumber, currentScore);
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("Coin"))
         {
-            soundManager = SoundManager.instance;
-            if (soundManager == null)
-            {
-                Debug.LogError("Sound Manager instance not found!");
-                return;
-            }
+            Collect(other.gameObject, 1);
         }
-
-        currentScore = 0;
-
-        if (view.IsMine)
+        else if (other.CompareTag("BigCoin"))
         {
-            playerId = view.Owner.ActorNumber;
-            //playerNumber.text = "Player" + " " + playerId.ToString();
-            playerNumber.text = chooseAName.playerName;
-
-            NamesManager.instance.UpdatePlayerName(playerId, myName);
-            ScoreManager.instance.UpdatePlayerScore(playerId, currentScore);
+            Collect(other.gameObject, 5);
         }
     }
 
     #endregion
 
     #region Private Methods
-    //Method that updates the player score and the destruction of coins
-    private void OnTriggerEnter(Collider other)
+
+    private void Collect(GameObject coin, int points)
     {
-        if (other.gameObject.CompareTag("Coin"))
+        if (view.IsMine)
         {
-            //Update current player score
-            if (view.IsMine)
-            {
-                //Audio
-                soundManager.PlaySFX("Coin");
-
-                //Score
-                AddScore(1);
-            }
-
-            //Destroy the coin for all clients 
-            if (PhotonNetwork.IsMasterClient)
-                PhotonNetwork.Destroy(other.gameObject);
-
+            SoundManager.Instance.PlaySFX("Coin");
+            AddScore(points);
         }
 
-        else if (other.gameObject.CompareTag("BigCoin"))
+        //The master client destroys the coin for all the players
+        if (PhotonNetwork.IsMasterClient)
         {
-            //Update current player score
-            if (view.IsMine)
-            {
-                //Audio
-                soundManager.PlaySFX("Coin");
-
-                //Score
-                AddScore(5);
-            }
-
-            //Destroy the big coin for all clients 
-            if (PhotonNetwork.IsMasterClient)
-                PhotonNetwork.Destroy(other.gameObject);
-        }           
+            PhotonNetwork.Destroy(coin);
+        }
     }
 
-    //Method that adds points and sends the new score to the other players
     private void AddScore(int points)
     {
         currentScore += points;
-        scoreCount.text = currentScore.ToString();
-        ScoreManager.instance.UpdatePlayerScore(playerId, currentScore);
+        scoreText.text = currentScore.ToString();
+        ScoreManager.Instance.UpdatePlayerScore(view.Owner.ActorNumber, currentScore);
     }
+
     #endregion
 }

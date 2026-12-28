@@ -1,45 +1,30 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
 using Unity.Cinemachine;
- 
+using UnityEngine;
+
+/// <summary>
+/// Moves the camera with the mouse only while the right button is pressed.
+/// </summary>
 public class CamWhenMouseDown : MonoBehaviour
 {
-    void Start()
+    #region Unity Lifecycle
+
+    private void Start()
     {
         CinemachineCore.GetInputAxis = GetAxisCustom;
     }
 
-    public float GetAxisCustom(string axisName)
+    #endregion
+
+    #region Private Methods
+
+    private float GetAxisCustom(string axisName)
     {
-        if (axisName == "Mouse X")
-        {
-            //If the right mouse button is pressed
-            if (Input.GetMouseButton(1))
-            {
-                //Return the value of the horizontal mouse mov.
-                return UnityEngine.Input.GetAxis("Mouse X");
-            }
-            else
-            {
-                return 0;
-            }
-        }
-        else if (axisName == "Mouse Y")
-        {
-            //If the right mouse button is pressed
-            if (Input.GetMouseButton(1))
-            {
-                //Return the value of the vertical mouse mov.
-                return UnityEngine.Input.GetAxis("Mouse Y");
-            }
-            else
-            {
-                return 0;
-            }
-        }
+        bool isMouseAxis = axisName == "Mouse X" || axisName == "Mouse Y";
 
-        return UnityEngine.Input.GetAxis(axisName);
+        if (isMouseAxis && !Input.GetMouseButton(1)) return 0f;
+
+        return Input.GetAxis(axisName);
     }
-}
 
+    #endregion
+}

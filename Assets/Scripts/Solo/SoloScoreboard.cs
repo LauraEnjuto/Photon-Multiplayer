@@ -41,10 +41,10 @@ public class SoloScoreboard : MonoBehaviour
 
         for (int actorNumber = 1; actorNumber <= SoloMode.BotCount + 1; actorNumber++)
         {
-            if (!ScoreManager.instance.playerScores.ContainsKey(actorNumber)) continue;
+            if (!ScoreManager.Instance.PlayerScores.ContainsKey(actorNumber)) continue;
 
-            string playerName = NamesManager.instance.GetPlayerName(actorNumber);
-            scoreLines.AppendLine($"{playerName}  {ScoreManager.instance.GetPlayerScore(actorNumber)}");
+            string playerName = NamesManager.Instance.GetPlayerName(actorNumber);
+            scoreLines.AppendLine($"{playerName}  {ScoreManager.Instance.GetPlayerScore(actorNumber)}");
         }
 
         scoreboardText.text = scoreLines.ToString();

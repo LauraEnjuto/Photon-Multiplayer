@@ -1,107 +1,83 @@
-using Photon.Pun;
-using System.Collections;
 using System.Collections.Generic;
+using Photon.Pun;
 using UnityEngine;
 
+/// <summary>
+/// Keeps the name of every player, by actor number, until the final screen.
+/// </summary>
 public class NamesManager : MonoBehaviour
 {
-    #region Singleton
-    public static NamesManager instance;
-    #endregion
+    #region Private Fields
 
-    #region Variables
-    public Dictionary<int, string> playerNames = new Dictionary<int, string>();
-
-    [HideInInspector] public string player1Name;
-    [HideInInspector] public string player2Name;
-    [HideInInspector] public string player3Name;
-    [HideInInspector] public string player4Name;
-
+    private readonly Dictionary<int, string> playerNames = new Dictionary<int, string>();
     private PhotonView view;
-    private bool destroyOnNextLoad = false;
+
     #endregion
 
-    #region Unity Methods
+    #region Properties
+
+    public static NamesManager Instance { get; private set; }
+
+    public IReadOnlyDictionary<int, string> PlayerNames => playerNames;
+
+    #endregion
+
+    #region Unity Lifecycle
 
     private void Awake()
     {
-        instance = this;
-
+        Instance = this;
         view = GetComponent<PhotonView>();
+        DontDestroyOnLoad(gameObject);
     }
 
-    //Ask the players that are already in the game for their names, in case we joined late
     private void Start()
     {
-        view.RPC("RequestNamesRPC", RpcTarget.Others);
-    }
-
-    private void Update()
-    {
-        if (destroyOnNextLoad)
-        {
-            Destroy(gameObject);
-        }
-        else
-        {
-            DontDestroyOnLoad(gameObject);
-        }
+        //Ask the players that are already in the game for their names, in case we joined late
+        view.RPC(nameof(RequestNamesRPC), RpcTarget.Others);
     }
 
     #endregion
 
-    #region RPC Methods
+    #region Public API
 
-    //Method to update the player's name for all players in the network
-    public void UpdatePlayerName(int actorNumber, string name)
+    /// <summary>
+    /// Sends a player's name to all the players in the room.
+    /// </summary>
+    public void UpdatePlayerName(int actorNumber, string playerName)
     {
-        view.RPC("UpdateNameRPC", RpcTarget.All, actorNumber, name);
+        view.RPC(nameof(UpdateNameRPC), RpcTarget.All, actorNumber, playerName);
     }
 
-    //RPC Method invoked on all clients to update each player's name
+    /// <summary>
+    /// Returns the name of a player, or "null" if there is no such player.
+    /// </summary>
+    public string GetPlayerName(int actorNumber)
+    {
+        return playerNames.TryGetValue(actorNumber, out string playerName) ? playerName : "null";
+    }
+
+    #endregion
+
+    #region Private Methods
+
     [PunRPC]
-    private void UpdateNameRPC(int actorNumber, string name)
+    private void UpdateNameRPC(int actorNumber, string playerName)
     {
-        if (playerNames.ContainsKey(actorNumber))
-        {
-            playerNames[actorNumber] = name;
-        }
-        else
-        {
-            playerNames.Add(actorNumber, name);
-        }
+        playerNames[actorNumber] = playerName;
     }
 
-    //RPC Method where each player answers with their own name to the player that asked
+    //Each player answers with their own name to the player that asked
     [PunRPC]
     private void RequestNamesRPC(PhotonMessageInfo info)
     {
         int myNumber = PhotonNetwork.LocalPlayer.ActorNumber;
 
-        if (playerNames.ContainsKey(myNumber))
+        if (playerNames.TryGetValue(myNumber, out string myName))
         {
-            view.RPC("UpdateNameRPC", info.Sender, myNumber, playerNames[myNumber]);
+            view.RPC(nameof(UpdateNameRPC), info.Sender, myNumber, myName);
         }
     }
 
-    #endregion
-
-    #region Public Methods
-    public void DestroyThisOnLoad()
-    {
-        destroyOnNextLoad = true;
-    }
-
-    public string GetPlayerName(int playerNumber)
-    {
-        if (NamesManager.instance.playerNames.ContainsKey(playerNumber))
-        {
-            return NamesManager.instance.playerNames[playerNumber];
-        }
-        else
-        {
-            return "null";
-        }
-    }
     #endregion
 }

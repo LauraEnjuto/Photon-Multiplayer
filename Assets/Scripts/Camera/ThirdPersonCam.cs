@@ -1,39 +1,46 @@
-using Photon.Pun;
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// Turns the player model towards the movement direction, seen from the camera.
+/// </summary>
 public class ThirdPersonCam : MonoBehaviour
 {
-    #region Variables
-    [Header("References")]
-    public Transform orientation;
-    public Transform player;
-    public Transform playerObj;
-    public Rigidbody rb;
+    #region Inspector
 
-    public float rotationSpeed;
+    [Header("References")]
+    [Tooltip("Transform that stores the view direction.")]
+    [SerializeField] private Transform orientation;
+
+    [Tooltip("Root of the player.")]
+    [SerializeField] private Transform player;
+
+    [Tooltip("Model that turns.")]
+    [SerializeField] private Transform playerObj;
+
+    [Header("Movement")]
+    [Tooltip("How fast the model turns.")]
+    [SerializeField, Min(0f)] private float rotationSpeed;
+
     #endregion
 
-    #region Unity Methods
+    #region Unity Lifecycle
+
     private void Start()
     {
-        //Lock the cursor to the center of the screen
         Cursor.lockState = CursorLockMode.Locked;
-        //Hide the cursor
         Cursor.visible = false;
     }
+
     private void Update()
     {
-        Vector3 viewDir = player.position - new Vector3(transform.position.x, player.position.y, transform.position.z);
-        orientation.forward = viewDir.normalized;
+        Vector3 cameraPosition = new Vector3(transform.position.x, player.position.y, transform.position.z);
+        orientation.forward = (player.position - cameraPosition).normalized;
 
-        float horizontalInput = Input.GetAxis("Horizontal");
-        float verticalInput = Input.GetAxis("Vertical");
-        Vector3 inputDir = orientation.forward * verticalInput + orientation.right * horizontalInput;
+        Vector3 inputDirection = orientation.forward * Input.GetAxis("Vertical") + orientation.right * Input.GetAxis("Horizontal");
+        if (inputDirection == Vector3.zero) return;
 
-        if (inputDir != Vector3.zero)
-            playerObj.forward = Vector3.Slerp(playerObj.forward, inputDir.normalized, Time.deltaTime * rotationSpeed);
+        playerObj.forward = Vector3.Slerp(playerObj.forward, inputDirection.normalized, Time.deltaTime * rotationSpeed);
     }
+
     #endregion
 }

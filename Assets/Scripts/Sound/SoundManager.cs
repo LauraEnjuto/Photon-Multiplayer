@@ -1,137 +1,159 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
 using System;
+using UnityEngine;
 
+/// <summary>
+/// Plays the music and the sound effects. It stays alive between scenes.
+/// </summary>
 public class SoundManager : MonoBehaviour
 {
-    public static SoundManager instance;
+    #region Inspector
 
-    public Sound[] musicSounds, sfxSounds, sfxSounds2, stepsSounds;
-    public AudioSource musicSource, sfxSource, sfxSource2, stepsSource;
+    [Header("Sounds")]
+    [Tooltip("Music tracks.")]
+    [SerializeField] private Sound[] musicSounds;
 
-    public bool destroyOnNextLoad = false;
+    [Tooltip("Main sound effects.")]
+    [SerializeField] private Sound[] sfxSounds;
 
-    #region Unity Methods
+    [Tooltip("Voices and other secondary effects.")]
+    [SerializeField] private Sound[] sfxSounds2;
+
+    [Tooltip("Footstep sounds.")]
+    [SerializeField] private Sound[] stepsSounds;
+
+    [Header("Audio Sources")]
+    [Tooltip("Plays the music.")]
+    [SerializeField] private AudioSource musicSource;
+
+    [Tooltip("Plays the main sound effects.")]
+    [SerializeField] private AudioSource sfxSource;
+
+    [Tooltip("Plays the secondary effects.")]
+    [SerializeField] private AudioSource sfxSource2;
+
+    [Tooltip("Plays the footsteps.")]
+    [SerializeField] private AudioSource stepsSource;
+
+    #endregion
+
+    #region Properties
+
+    public static SoundManager Instance { get; private set; }
+
+    public AudioSource MusicSource => musicSource;
+    public AudioSource SfxSource => sfxSource;
+    public AudioSource SfxSource2 => sfxSource2;
+    public AudioSource StepsSource => stepsSource;
+
+    #endregion
+
+    #region Unity Lifecycle
 
     private void Awake()
     {
-        instance = this;
-    }
-
-    private void Update()
-    {
-        if (destroyOnNextLoad)
-        {
-            Destroy(gameObject);
-        }
-        else
-        {
-            DontDestroyOnLoad(gameObject);
-        }
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
     }
 
     #endregion
 
-    #region General Methods
+    #region Public API
 
-    //Set the flag to destroy this object on next scene load
-    public void DestroyThisOnLoad()
+    /// <summary>
+    /// Plays a music track in a loop.
+    /// </summary>
+    public void PlayMusic(string soundName)
     {
-        destroyOnNextLoad = true;
+        AudioClip clip = FindClip(musicSounds, soundName);
+        if (clip == null) return;
+
+        musicSource.clip = clip;
+        musicSource.loop = true;
+        musicSource.Play();
     }
 
-    #endregion
-
-    #region Music Public Methods
-
-    public void PlayMusic(string name)
+    /// <summary>
+    /// Plays a main sound effect once.
+    /// </summary>
+    public void PlaySFX(string soundName)
     {
-        Sound s = Array.Find(musicSounds, x => x.name == name);
-
-        if (s == null)
-        {
-            Debug.Log("Sound not found");
-        }
-
-        else
-        {
-            musicSource.clip = s.clip;
-            musicSource.loop = true;
-            musicSource.Play();
-        }
+        PlayOnce(sfxSource, sfxSounds, soundName);
     }
 
-    public void PlaySFX(string name)
+    /// <summary>
+    /// Plays a secondary sound effect once.
+    /// </summary>
+    public void PlaySFX2(string soundName)
     {
-        Sound s = Array.Find(sfxSounds, x => x.name == name);
-
-        if (s == null)
-        {
-            Debug.Log("Sound not found");
-        }
-
-        else
-        {
-            sfxSource.PlayOneShot(s.clip);
-        }
+        PlayOnce(sfxSource2, sfxSounds2, soundName);
     }
 
-    public void PlaySFX2(string name)
+    /// <summary>
+    /// Plays a footstep sound once.
+    /// </summary>
+    public void PlaySteps(string soundName)
     {
-        Sound s = Array.Find(sfxSounds2, x => x.name == name);
-
-        if (s == null)
-        {
-            Debug.Log("Sound not found");
-        }
-
-        else
-        {
-            sfxSource2.PlayOneShot(s.clip);
-        }
+        PlayOnce(stepsSource, stepsSounds, soundName);
     }
 
-    public void PlaySteps(string name)
-    {
-        Sound s = Array.Find(stepsSounds, x => x.name == name);
-
-        if (s == null)
-        {
-            Debug.Log("Sound not found");
-        }
-
-        else
-        {
-            stepsSource.PlayOneShot(s.clip);
-        }
-    }
-
+    /// <summary>
+    /// Mutes or unmutes the music.
+    /// </summary>
     public void ToggleMusic()
     {
         musicSource.mute = !musicSource.mute;
         sfxSource2.mute = !sfxSource.mute;
     }
 
+    /// <summary>
+    /// Mutes or unmutes the sound effects.
+    /// </summary>
     public void ToggleSFX()
-    {        
-        sfxSource.mute = !sfxSource.mute;        
+    {
+        sfxSource.mute = !sfxSource.mute;
         stepsSource.mute = !stepsSource.mute;
     }
 
+    /// <summary>
+    /// Changes the volume of the effects. The steps are always quieter.
+    /// </summary>
     public void SFXVolume(float volume)
     {
         sfxSource.volume = volume;
         stepsSource.volume = volume - 0.25f;
     }
 
+    /// <summary>
+    /// Changes the volume of the music.
+    /// </summary>
     public void MusicVolume(float volume)
     {
-        musicSource.volume = volume;        
+        musicSource.volume = volume;
     }
-    
 
     #endregion
 
+    #region Private Methods
 
+    private void PlayOnce(AudioSource source, Sound[] sounds, string soundName)
+    {
+        AudioClip clip = FindClip(sounds, soundName);
+
+        if (clip != null) source.PlayOneShot(clip);
+    }
+
+    private AudioClip FindClip(Sound[] sounds, string soundName)
+    {
+        Sound sound = Array.Find(sounds, candidate => candidate.Name == soundName);
+
+        if (sound == null)
+        {
+            Debug.LogWarning($"Sound not found: {soundName}");
+            return null;
+        }
+
+        return sound.Clip;
+    }
+
+    #endregion
 }

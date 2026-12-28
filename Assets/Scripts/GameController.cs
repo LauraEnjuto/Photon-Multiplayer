@@ -1,94 +1,122 @@
-using System;
-using System.Linq;
 using System.Collections;
-using System.Collections.Generic;
-using UnityEngine.SceneManagement;
-using UnityEngine;
-using TMPro;
 using Photon.Pun;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 
-
+/// <summary>
+/// Runs the match: timer, rounds, coins and the final result.
+/// </summary>
 public class GameController : MonoBehaviour
 {
-    #region Variables
+    #region Inspector
 
     [Header("Spawn Settings")]
-    public GameObject smallCoinPrefab;
-    public GameObject bigCoinPrefab;
-    public float spawnChance = 4f;
-    
-    SoundManager soundManager;
+    [Tooltip("Coin worth 1 point.")]
+    [SerializeField] private GameObject smallCoinPrefab;
 
-    //Game Settings
-    public bool gamePlaying { get; private set; }
-    public static GameController instance;
-    public SpawnPlayer spawnPlayer;
-    public BotSpawner botSpawner;
+    [Tooltip("Coin worth 5 points.")]
+    [SerializeField] private GameObject bigCoinPrefab;
 
-    [HideInInspector] public int actorNumber;
+    [Tooltip("Chance of a coin in each checked position, in percent.")]
+    [FormerlySerializedAs("spawnChance")]
+    [SerializeField, Range(0f, 100f)] private float spawnChancePercent = 4f;
+
+    [Tooltip("Creates the local player.")]
+    [SerializeField] private SpawnPlayer spawnPlayer;
+
+    [Tooltip("Creates the bots in the solo mode.")]
+    [SerializeField] private BotSpawner botSpawner;
 
     [Header("Raycast Settings")]
-    public float distanceBetweenChecks = 3f;
-    public float heightOfCheck = 10f, rangeOfCheck = 30f;
-    public LayerMask layerMask;
-    public Vector2 positivePosition, negativePosition;
+    [Tooltip("Distance between two checked positions, in meters.")]
+    [SerializeField, Min(0.1f)] private float distanceBetweenChecks = 3f;
+
+    [Tooltip("Height where the rays start, in meters.")]
+    [SerializeField] private float heightOfCheck = 10f;
+
+    [Tooltip("Length of the rays, in meters.")]
+    [SerializeField] private float rangeOfCheck = 30f;
+
+    [Tooltip("Layers where a coin can appear.")]
+    [SerializeField] private LayerMask layerMask;
+
+    [Tooltip("Largest X and Z of the spawn area (Y is the Z axis).")]
+    [SerializeField] private Vector2 positivePosition;
+
+    [Tooltip("Smallest X and Z of the spawn area (Y is the Z axis).")]
+    [SerializeField] private Vector2 negativePosition;
 
     [Header("Round Settings")]
-    public int singleRoundDuration = 30;
-    public int numberOfRounds = 6;
-    [SerializeField] private TMP_Text timerTMP, roundTMP, gameResultTMP;
-    private int totalRoundsDuration, currentRound = 1;
-    private float currentTimer;
-    private float startTime;
-    private float timeToPlaySound;
+    [Tooltip("Duration of each round, in seconds.")]
+    [FormerlySerializedAs("singleRoundDuration")]
+    [SerializeField, Min(1)] private int roundDurationSeconds = 30;
+
+    [Tooltip("Number of rounds in a match.")]
+    [SerializeField, Min(1)] private int numberOfRounds = 6;
+
+    [Header("UI")]
+    [Tooltip("Text with the remaining time.")]
+    [SerializeField] private TMP_Text timerTMP;
+
+    [Tooltip("Text with the current round.")]
+    [SerializeField] private TMP_Text roundTMP;
+
+    [Tooltip("Text with the winner of the match.")]
+    [SerializeField] private TMP_Text gameResultTMP;
 
     #endregion
 
-    #region Unity Methods
+    #region Private Fields
+
+    private const int MaxPlayers = 4;
+    private const float GameOverDelaySeconds = 5f;
+
+    private int currentRound = 1;
+    private float secondsLeft;
+
+    #endregion
+
+    #region Properties
+
+    public static GameController Instance { get; private set; }
+
+    public bool IsPlaying { get; private set; }
+
+    #endregion
+
+    #region Unity Lifecycle
 
     private void Awake()
     {
-        instance = this;
+        Instance = this;
     }
 
     private void Start()
     {
-        if (soundManager == null)
-        {
-            soundManager = SoundManager.instance;
-            if (soundManager == null)
-            {
-                Debug.LogError("Sound Manager instance not found!");
-                return;
-            }
-        }
-
-        totalRoundsDuration = singleRoundDuration * numberOfRounds;
-        currentTimer = totalRoundsDuration;
-        timeToPlaySound = Mathf.FloorToInt(numberOfRounds / 2);
-        soundManager.sfxSource2.pitch = 1f;
-
-        gamePlaying = false;
+        secondsLeft = roundDurationSeconds * numberOfRounds;
+        SoundManager.Instance.SfxSource2.pitch = 1f;
     }
 
     private void Update()
     {
-        if (gamePlaying)
-        {
-            Timer();
-        }        
+        if (!IsPlaying) return;
+
+        UpdateTimer();
     }
 
     #endregion
 
-    #region Game Methods
+    #region Public API
 
-    //Method to begin the game
+    /// <summary>
+    /// Starts the match. Called when the countdown ends.
+    /// </summary>
     public void BeginGame()
     {
-        gamePlaying = true;
-
-        soundManager.PlayMusic("Theme");
+        IsPlaying = true;
+        SoundManager.Instance.PlayMusic("Theme");
 
         spawnPlayer.SpawnPlayerStart();
 
@@ -97,168 +125,133 @@ public class GameController : MonoBehaviour
             botSpawner.SpawnBots();
         }
 
-        SpawnResources();
-        StartCoroutine(Rounds());        
-    }
-
-    //Method to end the game
-    private void EndGame()
-    {
-        gamePlaying = false;
-
-        soundManager.musicSource.Stop();
-        soundManager.sfxSource2.pitch = 1f;
-        soundManager.PlaySFX("GameEnd");
-
-        DetermineGameResult();
-        Invoke("ShowGameOverScreen", 5f);
-    }
-
-    //Method to sow the game over screen
-    private void ShowGameOverScreen()
-    {
-        SceneManager.LoadScene(sceneName: "GameOverScene");
-    }
-
-    //Method to handle the in-game timer
-    private void Timer()
-    {    
-        roundTMP.text = "Round" + " " + currentRound.ToString();
-
-        if (currentTimer > 0)
-        {
-            currentTimer -= Time.deltaTime;
-        }
-
-        else if (currentTimer < 0)
-        {
-            currentTimer = 0;
-            StopCoroutine(Rounds()); 
-            DestroyCoins();
-            timerTMP.color = Color.red;
-            EndGame();
-        }
-
-        // Calculate the remaining minutes and seconds
-        int minutes = Mathf.FloorToInt(currentTimer / 60);
-        int seconds = Mathf.FloorToInt(currentTimer % 60);
-
-        // Update the timer text with the format MM:SS
-        timerTMP.text = string.Format("{0:00}:{1:00}", minutes, seconds);
-    }
-
-    //Method to spawn resources, in this case we are doing small and big coins
-    private void SpawnResources()
-    {
-        // Iterate through each position within the range in both x and z directions (we use y because we are using a Vector2, but it corresponds to z axis in editor)
-        for (float x  = negativePosition.x; x < positivePosition.x; x += distanceBetweenChecks)
-        {
-            for (float z = negativePosition.y; z < positivePosition.y; z += distanceBetweenChecks)
-            {
-                RaycastHit hit;
-
-                //Cast a ray to check that the next spawn position is correct
-                if (Physics.Raycast(new Vector3(x, heightOfCheck, z), Vector3.down, out hit, rangeOfCheck, layerMask))
-                {
-                    // If the random spawn chance is successful, spawn a resource
-                    if (spawnChance > UnityEngine.Random.Range(0, 101))
-                    {
-                        //Determine if we are spawning a big coin or a small coin based on a random number
-                        float random = UnityEngine.Random.Range(0, 360);
-
-                        if(random < 300)
-                        {          
-                            //Use PhotonNetwork.InstantiateRoomObject to make sure there is only 1 coin for all players and no duplicates
-                            PhotonNetwork.InstantiateRoomObject(smallCoinPrefab.name, new Vector3(hit.point.x, 0.1f, hit.point.z), Quaternion.Euler(new Vector3(0, UnityEngine.Random.Range(0, 360), 0)));
-                        }
-
-                        else
-                        {                        
-                            PhotonNetwork.InstantiateRoomObject(bigCoinPrefab.name, new Vector3(hit.point.x, 0.1f, hit.point.z), Quaternion.Euler(new Vector3(0, UnityEngine.Random.Range(0, 360), 0)));
-                        }
-                        
-                    }
-                }
-            }
-        }
-    }
-
-    //Method to destroy the coins
-    private void DestroyCoins()
-    {
-        GameObject[] gos_1 = GameObject.FindGameObjectsWithTag("Coin");
-        GameObject[] gos_2 = GameObject.FindGameObjectsWithTag("BigCoin");
-        GameObject[] gos = gos_1.Concat(gos_2).ToArray();
-
-        foreach (GameObject go in gos)
-        {
-            Destroy(go);
-        }
-    }
-
-    //Method to determine game result 
-    private void DetermineGameResult()
-    {
-        gameResultTMP.gameObject.SetActive(true);
-
-        int player1Score = ScoreManager.instance.GetPlayerScore(1);
-        int player2Score = ScoreManager.instance.GetPlayerScore(2);
-        int player3Score = ScoreManager.instance.GetPlayerScore(3);
-        int player4Score = ScoreManager.instance.GetPlayerScore(4);
-
-        string player1Name = NamesManager.instance.GetPlayerName(1);
-        string player2Name = NamesManager.instance.GetPlayerName(2);
-        string player3Name = NamesManager.instance.GetPlayerName(3);
-        string player4Name = NamesManager.instance.GetPlayerName(4);
-
-        if (player1Score > player2Score && player1Score > player3Score && player1Score > player4Score)
-        {
-            gameResultTMP.text = player1Name + " " + "wins!";
-        }
-        else if (player2Score > player1Score && player2Score > player3Score && player2Score > player4Score)
-        {
-            gameResultTMP.text = player2Name + " " + "wins!";
-        }
-        else if (player3Score > player1Score && player3Score > player2Score && player3Score > player4Score)
-        {
-            gameResultTMP.text = player3Name + " " + "wins!";
-        }
-        else if (player4Score > player1Score && player4Score > player2Score && player4Score > player3Score)
-        {
-            gameResultTMP.text = player4Name + " " + "wins!";
-        }
-        else
-        {
-            gameResultTMP.text = "It's a tie!";
-        }
-    }
-    
-    //Coroutine for managing rounds
-    IEnumerator Rounds()
-    {
-        while(currentRound < numberOfRounds)
-        {
-            if (currentRound == timeToPlaySound)
-            {
-                soundManager.PlaySFX2("HavingFun");
-            }
-
-            if (currentRound == (timeToPlaySound + 1))
-            {
-                //soundManager.sfxSource2.pitch = 1.2f;
-                //soundManager.PlaySFX2("Laugh");
-            }          
-
-            yield return new WaitForSeconds(singleRoundDuration);
-
-            DestroyCoins();
-
-            yield return new WaitForSeconds(0.5f);
-            currentRound += 1;
-            SpawnResources();
-        }
+        SpawnCoins();
+        StartCoroutine(PlayRounds());
     }
 
     #endregion
 
+    #region Private Methods
+
+    private void EndGame()
+    {
+        IsPlaying = false;
+        StopAllCoroutines();
+        DestroyCoins();
+
+        timerTMP.color = Color.red;
+        SoundManager.Instance.MusicSource.Stop();
+        SoundManager.Instance.SfxSource2.pitch = 1f;
+        SoundManager.Instance.PlaySFX("GameEnd");
+
+        ShowGameResult();
+        Invoke(nameof(LoadGameOverScene), GameOverDelaySeconds);
+    }
+
+    private void LoadGameOverScene()
+    {
+        SceneManager.LoadScene("GameOverScene");
+    }
+
+    private void UpdateTimer()
+    {
+        secondsLeft = Mathf.Max(0f, secondsLeft - Time.deltaTime);
+
+        int minutes = Mathf.FloorToInt(secondsLeft / 60);
+        int seconds = Mathf.FloorToInt(secondsLeft % 60);
+
+        roundTMP.text = $"Round {currentRound}";
+        timerTMP.text = $"{minutes:00}:{seconds:00}";
+
+        if (secondsLeft <= 0f) EndGame();
+    }
+
+    private IEnumerator PlayRounds()
+    {
+        int roundWithSound = numberOfRounds / 2;
+
+        while (currentRound < numberOfRounds)
+        {
+            if (currentRound == roundWithSound)
+            {
+                SoundManager.Instance.PlaySFX2("HavingFun");
+            }
+
+            yield return new WaitForSeconds(roundDurationSeconds);
+
+            DestroyCoins();
+
+            yield return new WaitForSeconds(0.5f);
+
+            currentRound++;
+            SpawnCoins();
+        }
+    }
+
+    //Check a grid of positions and try to place a coin where there is floor
+    private void SpawnCoins()
+    {
+        for (float x = negativePosition.x; x < positivePosition.x; x += distanceBetweenChecks)
+        {
+            for (float z = negativePosition.y; z < positivePosition.y; z += distanceBetweenChecks)
+            {
+                Vector3 rayOrigin = new Vector3(x, heightOfCheck, z);
+
+                if (!Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, rangeOfCheck, layerMask)) continue;
+                if (spawnChancePercent <= Random.Range(0, 101)) continue;
+
+                SpawnCoin(hit.point);
+            }
+        }
+    }
+
+    private void SpawnCoin(Vector3 floorPoint)
+    {
+        //One of every six coins is big
+        GameObject coinPrefab = Random.Range(0, 6) < 5 ? smallCoinPrefab : bigCoinPrefab;
+        Vector3 position = new Vector3(floorPoint.x, 0.1f, floorPoint.z);
+        Quaternion rotation = Quaternion.Euler(0f, Random.Range(0, 360), 0f);
+
+        //Room objects are only created by the master client, so there are no duplicates
+        PhotonNetwork.InstantiateRoomObject(coinPrefab.name, position, rotation);
+    }
+
+    private void DestroyCoins()
+    {
+        DestroyAllWithTag("Coin");
+        DestroyAllWithTag("BigCoin");
+    }
+
+    private void DestroyAllWithTag(string coinTag)
+    {
+        foreach (GameObject coin in GameObject.FindGameObjectsWithTag(coinTag))
+        {
+            Destroy(coin);
+        }
+    }
+
+    private void ShowGameResult()
+    {
+        int winnerNumber = 1;
+        bool isTie = false;
+
+        for (int actorNumber = 2; actorNumber <= MaxPlayers; actorNumber++)
+        {
+            int score = ScoreManager.Instance.GetPlayerScore(actorNumber);
+            int bestScore = ScoreManager.Instance.GetPlayerScore(winnerNumber);
+
+            if (score == bestScore) isTie = true;
+            if (score <= bestScore) continue;
+
+            winnerNumber = actorNumber;
+            isTie = false;
+        }
+
+        gameResultTMP.gameObject.SetActive(true);
+        gameResultTMP.text = isTie
+            ? "It's a tie!"
+            : $"{NamesManager.Instance.GetPlayerName(winnerNumber)} wins!";
+    }
+
+    #endregion
 }
