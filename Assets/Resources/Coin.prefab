@@ -128,7 +128,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfc57cf8903f30144a0da9a0644e3e4e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  coinSpeed: 250
+  spinDegreesPerSecond: 250
 --- !u!135 &3381112864345243480
 SphereCollider:
   m_ObjectHideFlags: 0

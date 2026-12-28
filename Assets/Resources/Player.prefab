@@ -793,11 +793,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moveSpeed: 7
-  anim: {fileID: 7316633122061307835}
-  controller: {fileID: 2087330157120367987}
-  rb: {fileID: 142462284123367255}
-  TPCam: {fileID: 4588764074534226613}
-  dir: {x: 0, y: 0, z: 0}
+  animator: {fileID: 7316633122061307835}
+  characterController: {fileID: 2087330157120367987}
+  playerRigidbody: {fileID: 142462284123367255}
+  thirdPersonCamera: {fileID: 4588764074534226613}
 --- !u!114 &5962054710104765242
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -810,8 +809,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ae60a10c24fabbc42a26cb557b1bdbda, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playerMov: {fileID: 3656154680030302878}
-  anim: {fileID: 7316633122061307835}
+  playerMovement: {fileID: 3656154680030302878}
+  animator: {fileID: 7316633122061307835}
 --- !u!114 &9183558376011293373
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -824,12 +823,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1badda726bff39642885b54e87853527, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentScore: 0
-  chooseAName: {fileID: 0}
-  myName: 
-  playerId: 0
-  view: {fileID: 0}
-  sm: {fileID: 0}
 --- !u!54 &142462284123367255
 Rigidbody:
   m_ObjectHideFlags: 0
