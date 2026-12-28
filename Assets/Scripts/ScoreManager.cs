@@ -8,6 +8,9 @@ public class ScoreManager : MonoBehaviourPunCallbacks
 {
     #region Singleton
     public static ScoreManager instance;
+
+    //Raised on every client when a score is added or updated
+    public static event System.Action OnScoreChanged;
     #endregion
 
     #region Variables
@@ -34,11 +37,18 @@ public class ScoreManager : MonoBehaviourPunCallbacks
         view = GetComponent<PhotonView>();
     }
 
+    //Ask the players that are already in the game for their scores, in case we joined late
+    private void Start()
+    {
+        view.RPC("RequestScoresRPC", RpcTarget.Others);
+    }
+
     private void Update()
     {
         if (destroyOnNextLoad)
         {
-            PhotonNetwork.Destroy(gameObject);
+            //Local destroy: every client removes its own copy
+            Destroy(gameObject);
         }
         else
         {
@@ -66,6 +76,20 @@ public class ScoreManager : MonoBehaviourPunCallbacks
         else
         {
             playerScores.Add(actorNumber, score);
+        }
+
+        OnScoreChanged?.Invoke();
+    }
+
+    //RPC Method where each player answers with their own score to the player that asked
+    [PunRPC]
+    private void RequestScoresRPC(PhotonMessageInfo info)
+    {
+        int myNumber = PhotonNetwork.LocalPlayer.ActorNumber;
+
+        if (playerScores.ContainsKey(myNumber))
+        {
+            view.RPC("UpdateScoreRPC", info.Sender, myNumber, playerScores[myNumber]);
         }
     }
     #endregion

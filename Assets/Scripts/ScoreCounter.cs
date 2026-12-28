@@ -66,15 +66,9 @@ public class ScoreCounter : MonoBehaviourPunCallbacks
             playerId = view.Owner.ActorNumber;
             //playerNumber.text = "Player" + " " + playerId.ToString();
             playerNumber.text = chooseAName.playerName;
-        }
-    }
 
-    private void Update()
-    {
-        if (photonView.IsMine)
-        {
-            ScoreManager.instance.UpdatePlayerScore(playerId, currentScore);
             NamesManager.instance.UpdatePlayerName(playerId, myName);
+            ScoreManager.instance.UpdatePlayerScore(playerId, currentScore);
         }
     }
 
@@ -93,8 +87,7 @@ public class ScoreCounter : MonoBehaviourPunCallbacks
                 soundManager.PlaySFX("Coin");
 
                 //Score
-                currentScore += 1;
-                scoreCount.text = currentScore.ToString();
+                AddScore(1);
             }
 
             //Destroy the coin for all clients 
@@ -112,14 +105,21 @@ public class ScoreCounter : MonoBehaviourPunCallbacks
                 soundManager.PlaySFX("Coin");
 
                 //Score
-                currentScore += 5;
-                scoreCount.text = currentScore.ToString();
+                AddScore(5);
             }
 
             //Destroy the big coin for all clients 
             if (PhotonNetwork.IsMasterClient)
                 PhotonNetwork.Destroy(other.gameObject);
         }           
+    }
+
+    //Method that adds points and sends the new score to the other players
+    private void AddScore(int points)
+    {
+        currentScore += points;
+        scoreCount.text = currentScore.ToString();
+        ScoreManager.instance.UpdatePlayerScore(playerId, currentScore);
     }
     #endregion
 }

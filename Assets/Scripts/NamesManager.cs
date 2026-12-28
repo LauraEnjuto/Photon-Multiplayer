@@ -30,6 +30,12 @@ public class NamesManager : MonoBehaviour
         view = GetComponent<PhotonView>();
     }
 
+    //Ask the players that are already in the game for their names, in case we joined late
+    private void Start()
+    {
+        view.RPC("RequestNamesRPC", RpcTarget.Others);
+    }
+
     private void Update()
     {
         if (destroyOnNextLoad)
@@ -63,6 +69,18 @@ public class NamesManager : MonoBehaviour
         else
         {
             playerNames.Add(actorNumber, name);
+        }
+    }
+
+    //RPC Method where each player answers with their own name to the player that asked
+    [PunRPC]
+    private void RequestNamesRPC(PhotonMessageInfo info)
+    {
+        int myNumber = PhotonNetwork.LocalPlayer.ActorNumber;
+
+        if (playerNames.ContainsKey(myNumber))
+        {
+            view.RPC("UpdateNameRPC", info.Sender, myNumber, playerNames[myNumber]);
         }
     }
 
