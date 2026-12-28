@@ -9,6 +9,7 @@ public class ConnectToServer : MonoBehaviourPunCallbacks
     //We connect ourselves to photon server
     private void Start()
     {
+        SoloMode.IsSelected = false;
         PhotonNetwork.ConnectUsingSettings();
     }
 

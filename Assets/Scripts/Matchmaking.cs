@@ -89,7 +89,10 @@ public class Matchmaking : MonoBehaviour
             currentPlayers++;
         }
 
-        playerCount.text = playersOnline.ToString();
+        //In the solo mode the bots fill the empty places
+        int bots = PhotonNetwork.OfflineMode ? SoloMode.BotCount : 0;
+
+        playerCount.text = (playersOnline + bots).ToString();
     }
     #endregion
 

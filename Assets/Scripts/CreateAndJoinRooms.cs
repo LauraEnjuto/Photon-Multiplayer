@@ -28,6 +28,9 @@ public class CreateAndJoinRooms : MonoBehaviourPunCallbacks
 
     public override void OnJoinedRoom()
     {
+        //The solo mode loads the waiting room by itself
+        if (PhotonNetwork.OfflineMode) return;
+
         PhotonNetwork.LoadLevel("WaitingRoom");
     }
 }

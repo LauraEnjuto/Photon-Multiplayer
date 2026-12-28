@@ -23,6 +23,7 @@ public class GameController : MonoBehaviour
     public bool gamePlaying { get; private set; }
     public static GameController instance;
     public SpawnPlayer spawnPlayer;
+    public BotSpawner botSpawner;
 
     [HideInInspector] public int actorNumber;
 
@@ -90,6 +91,12 @@ public class GameController : MonoBehaviour
         soundManager.PlayMusic("Theme");
 
         spawnPlayer.SpawnPlayerStart();
+
+        if (PhotonNetwork.OfflineMode)
+        {
+            botSpawner.SpawnBots();
+        }
+
         SpawnResources();
         StartCoroutine(Rounds());        
     }

@@ -63,6 +63,15 @@ public class ChooseAName : MonoBehaviour
             //Set the player name to the text entered in the imput field
             playerName = nameImput.text;
 
+            //The solo mode doesn't need the lobby
+            if (SoloMode.IsSelected)
+            {
+                if (string.IsNullOrWhiteSpace(playerName)) playerName = "Player";
+
+                SoloMode.StartRoom();
+                return;
+            }
+
             //Load the next scene
             SceneManager.LoadScene("Lobby");
         }

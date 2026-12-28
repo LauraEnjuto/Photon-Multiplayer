@@ -87,7 +87,13 @@ public class GameOverController : MonoBehaviourPunCallbacks
         soundManager.PlayMusic("TitleTheme");
         titleButton.onClick.AddListener(ReturnToTitleAfterSound);
         replayButton.onClick.AddListener(ReplayAfterSound);
-        quitButton.onClick.AddListener(QuitAfterSound);        
+        quitButton.onClick.AddListener(QuitAfterSound);
+
+        //A web page can't be closed from the game
+        if (Application.platform == RuntimePlatform.WebGLPlayer)
+        {
+            quitButton.gameObject.SetActive(false);
+        }
     }
     #endregion
 
@@ -160,6 +166,12 @@ public class GameOverController : MonoBehaviourPunCallbacks
     //Method to return to loading screen
     public void Replay()
     {       
+        if (PhotonNetwork.OfflineMode)
+        {
+            ReplaySolo();
+            return;
+        }
+
         scoreManager.DestroyThisOnLoad();
         chooseAName.DestroyThisOnLoad();
         namesManager.DestroyThisOnLoad();
@@ -167,6 +179,17 @@ public class GameOverController : MonoBehaviourPunCallbacks
         PhotonNetwork.Disconnect();
 
         SceneManager.LoadScene("LoadingScene");
+    }
+
+    //Method to play solo again with the same name
+    private void ReplaySolo()
+    {
+        scoreManager.DestroyThisOnLoad();
+        namesManager.DestroyThisOnLoad();
+
+        PhotonNetwork.Disconnect();
+
+        SoloMode.StartRoom();
     }
 
     //Method to close and quit the application
