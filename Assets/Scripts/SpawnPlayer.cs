@@ -1,5 +1,6 @@
 using Photon.Pun;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 /// <summary>
 /// Creates the local player in a random position of the spawn area.
@@ -9,11 +10,9 @@ public class SpawnPlayer : MonoBehaviour
     #region Inspector
 
     [Header("Prefabs")]
-    [Tooltip("Character of the room owner.")]
-    [SerializeField] private GameObject playerPrefabPlayer1;
-
-    [Tooltip("Character of the other players.")]
-    [SerializeField] private GameObject playerPrefabPlayer2;
+    [Tooltip("Bunny of every player. Each one paints it with their own color.")]
+    [FormerlySerializedAs("playerPrefabPlayer1")]
+    [SerializeField] private GameObject playerPrefab;
 
     [Header("Spawn Area")]
     [Tooltip("First limit on the X axis, in meters.")]
@@ -43,8 +42,6 @@ public class SpawnPlayer : MonoBehaviour
     /// </summary>
     public void SpawnPlayerStart()
     {
-        GameObject playerPrefab = PhotonNetwork.IsMasterClient ? playerPrefabPlayer1 : playerPrefabPlayer2;
-
         PhotonNetwork.Instantiate(playerPrefab.name, GetRandomPosition(), Quaternion.identity);
     }
 

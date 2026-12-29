@@ -7145,8 +7145,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4dae3bc715723bf45b292396870ee081, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playerPrefabPlayer1: {fileID: 8038985616011034546, guid: d1bf17805c75155408bc6e641bd8c7ac, type: 3}
-  playerPrefabPlayer2: {fileID: 5036734317806501919, guid: f107c01cf5780534eb38bd0ddd28e2cc, type: 3}
+  playerPrefab: {fileID: 8038985616011034546, guid: d1bf17805c75155408bc6e641bd8c7ac, type: 3}
   minX: 11
   maxX: -22
   minY: -75

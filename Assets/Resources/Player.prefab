@@ -732,6 +732,7 @@ GameObject:
   - component: {fileID: 2658395844902205508}
   - component: {fileID: 8640854786801696976}
   - component: {fileID: 4982370461609632785}
+  - component: {fileID: 3573956732631321675}
   m_Layer: 0
   m_Name: Third Person Player
   m_TagString: Player
@@ -1004,6 +1005,19 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &3573956732631321675
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7287062152149789745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 015c25b8c2b02e2428722def809a6cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BunnyPainter
+  bunnyRenderer: {fileID: 7316633122057204091}
 --- !u!1 &7662781934885592035
 GameObject:
   m_ObjectHideFlags: 0
@@ -1236,6 +1250,11 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 5778966401399954591}
   m_SourcePrefab: {fileID: 100100000, guid: be66986effd141b4992d2d78be127139, type: 3}
+--- !u!137 &7316633122057204091 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 13700000, guid: be66986effd141b4992d2d78be127139, type: 3}
+  m_PrefabInstance: {fileID: 7316633122068675291}
+  m_PrefabAsset: {fileID: 0}
 --- !u!95 &7316633122061307835 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 9500000, guid: be66986effd141b4992d2d78be127139, type: 3}
