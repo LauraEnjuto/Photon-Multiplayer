@@ -18,8 +18,6 @@ public class NamesManager : MonoBehaviour
 
     public static NamesManager Instance { get; private set; }
 
-    public IReadOnlyDictionary<int, string> PlayerNames => playerNames;
-
     #endregion
 
     #region Unity Lifecycle

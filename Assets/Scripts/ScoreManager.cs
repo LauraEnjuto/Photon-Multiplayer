@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Photon.Pun;
+using Photon.Realtime;
 using UnityEngine;
 
 /// <summary>
 /// Keeps the score of every player, by actor number, until the final screen.
 /// </summary>
-public class ScoreManager : MonoBehaviour
+public class ScoreManager : MonoBehaviourPunCallbacks
 {
     #region Private Fields
 
@@ -63,6 +64,18 @@ public class ScoreManager : MonoBehaviour
     public int GetPlayerScore(int actorNumber)
     {
         return playerScores.TryGetValue(actorNumber, out int score) ? score : 0;
+    }
+
+    /// <summary>
+    /// Photon callback: a player that leaves during the match loses their place.
+    /// </summary>
+    public override void OnPlayerLeftRoom(Player otherPlayer)
+    {
+        //When the match ends everybody leaves, and the final scores must stay
+        if (GameController.Instance == null || !GameController.Instance.IsPlaying) return;
+
+        playerScores.Remove(otherPlayer.ActorNumber);
+        OnScoreChanged?.Invoke();
     }
 
     #endregion

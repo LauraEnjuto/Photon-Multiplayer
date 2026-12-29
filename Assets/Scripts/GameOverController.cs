@@ -61,8 +61,7 @@ public class GameOverController : MonoBehaviour
 
     private void Start()
     {
-        DisplayScores();
-        DisplayNames();
+        DisplayResults();
 
         SoundManager.Instance.PlayMusic("TitleTheme");
         titleButton.onClick.AddListener(() => InvokeAfterSound(nameof(ReturnToTitle)));
@@ -80,35 +79,22 @@ public class GameOverController : MonoBehaviour
 
     #region Private Methods
 
-    private void DisplayScores()
-    {
-        TMP_Text[] scoreTexts = { p1ScoreTMP, p2ScoreTMP, p3ScoreTMP, p4ScoreTMP };
-
-        foreach (KeyValuePair<int, int> playerScore in ScoreManager.Instance.PlayerScores)
-        {
-            SetPlayerText(scoreTexts, playerScore.Key, playerScore.Value.ToString());
-        }
-    }
-
-    private void DisplayNames()
+    //The actor numbers can be higher than 4, so each player takes the next free row
+    private void DisplayResults()
     {
         TMP_Text[] nameTexts = { p1NameTMP, p2NameTMP, p3NameTMP, p4NameTMP };
+        TMP_Text[] scoreTexts = { p1ScoreTMP, p2ScoreTMP, p3ScoreTMP, p4ScoreTMP };
 
-        foreach (KeyValuePair<int, string> playerName in NamesManager.Instance.PlayerNames)
+        List<int> actorNumbers = new List<int>(ScoreManager.Instance.PlayerScores.Keys);
+        actorNumbers.Sort();
+
+        int rowCount = Mathf.Min(actorNumbers.Count, nameTexts.Length);
+
+        for (int row = 0; row < rowCount; row++)
         {
-            SetPlayerText(nameTexts, playerName.Key, playerName.Value);
+            nameTexts[row].text = NamesManager.Instance.GetPlayerName(actorNumbers[row]);
+            scoreTexts[row].text = ScoreManager.Instance.GetPlayerScore(actorNumbers[row]).ToString();
         }
-    }
-
-    private void SetPlayerText(TMP_Text[] playerTexts, int actorNumber, string text)
-    {
-        if (actorNumber < 1 || actorNumber > playerTexts.Length)
-        {
-            Debug.LogWarning($"Invalid player number: {actorNumber}");
-            return;
-        }
-
-        playerTexts[actorNumber - 1].text = text;
     }
 
     private void InvokeAfterSound(string methodName)

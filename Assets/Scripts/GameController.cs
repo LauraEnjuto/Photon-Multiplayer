@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Photon.Pun;
 using TMPro;
 using UnityEngine;
@@ -76,7 +77,6 @@ public class GameController : MonoBehaviour
 
     #region Private Fields
 
-    private const int MaxPlayers = 4;
     private const float GameOverDelaySeconds = 5f;
     private const float CoinChangeDelaySeconds = 0.5f;
 
@@ -265,18 +265,17 @@ public class GameController : MonoBehaviour
 
     private void ShowGameResult()
     {
-        int winnerNumber = 1;
+        int winnerNumber = 0;
+        int bestScore = -1;
         bool isTie = false;
 
-        for (int actorNumber = 2; actorNumber <= MaxPlayers; actorNumber++)
+        foreach (KeyValuePair<int, int> playerScore in ScoreManager.Instance.PlayerScores)
         {
-            int score = ScoreManager.Instance.GetPlayerScore(actorNumber);
-            int bestScore = ScoreManager.Instance.GetPlayerScore(winnerNumber);
+            if (playerScore.Value == bestScore) isTie = true;
+            if (playerScore.Value <= bestScore) continue;
 
-            if (score == bestScore) isTie = true;
-            if (score <= bestScore) continue;
-
-            winnerNumber = actorNumber;
+            winnerNumber = playerScore.Key;
+            bestScore = playerScore.Value;
             isTie = false;
         }
 
