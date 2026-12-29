@@ -58,6 +58,14 @@ public class Matchmaking : MonoBehaviourPunCallbacks
         UpdatePlayerCount();
     }
 
+    /// <summary>
+    /// Photon callback: the owner left, so another player can start the match.
+    /// </summary>
+    public override void OnMasterClientSwitched(Player newMasterClient)
+    {
+        playButton.gameObject.SetActive(PhotonNetwork.IsMasterClient);
+    }
+
     #endregion
 
     #region Private Methods
