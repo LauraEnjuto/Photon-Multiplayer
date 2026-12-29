@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Serialization;
+using UnityEngine.UI;
 
 /// <summary>
 /// Reads the player's name and keeps it between scenes until the game is over.
@@ -14,6 +15,9 @@ public class ChooseAName : MonoBehaviour
     [Tooltip("Input field where the player types the name.")]
     [FormerlySerializedAs("nameImput")]
     [SerializeField] private TMP_InputField nameInput;
+
+    [Tooltip("Button that accepts the name.")]
+    [SerializeField] private Button continueButton;
 
     #endregion
 
@@ -36,6 +40,8 @@ public class ChooseAName : MonoBehaviour
     private void Start()
     {
         nameInput.onEndEdit.AddListener(OnInputEndEdit);
+        continueButton.onClick.AddListener(ConfirmName);
+        nameInput.ActivateInputField();
     }
 
     #endregion
@@ -45,19 +51,21 @@ public class ChooseAName : MonoBehaviour
     private void OnInputEndEdit(string text)
     {
         //The edit also ends when the player clicks outside the field
-        if (!Input.GetKeyDown(KeyCode.Return)) return;
+        if (Input.GetKeyDown(KeyCode.Return)) ConfirmName();
+    }
 
-        PlayerName = text;
+    private void ConfirmName()
+    {
+        SoundManager.Instance.PlaySFX("Button");
+        PlayerName = string.IsNullOrWhiteSpace(nameInput.text) ? "Player" : nameInput.text;
 
-        if (!SoloMode.IsSelected)
+        if (SoloMode.IsSelected)
         {
-            SceneManager.LoadScene("Lobby");
+            SoloMode.StartRoom();
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(PlayerName)) PlayerName = "Player";
-
-        SoloMode.StartRoom();
+        SceneManager.LoadScene("Lobby");
     }
 
     #endregion

@@ -107,7 +107,6 @@ public class GameOverController : MonoBehaviour
     {
         LeaveMatch();
         Destroy(ChooseAName.Instance.gameObject);
-        Destroy(SoundManager.Instance.gameObject);
 
         SceneManager.LoadScene("TitleScreen");
     }

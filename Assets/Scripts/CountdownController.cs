@@ -25,7 +25,6 @@ public class CountdownController : MonoBehaviour
     private void Start()
     {
         SoundManager.Instance.MusicSource.Stop();
-        SoundManager.Instance.SfxSource.volume = 0.5f;
         SoundManager.Instance.PlaySFX("Countdown");
         StartCoroutine(CountdownToStart());
     }
@@ -47,7 +46,6 @@ public class CountdownController : MonoBehaviour
         SoundManager.Instance.PlaySFX("GameStart");
         countdownTMP.text = "GO!";
         GameController.Instance.BeginGame();
-        SoundManager.Instance.SfxSource.volume = 1f;
 
         yield return new WaitForSeconds(1f);
 

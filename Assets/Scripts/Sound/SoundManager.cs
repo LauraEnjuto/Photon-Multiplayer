@@ -36,6 +36,17 @@ public class SoundManager : MonoBehaviour
 
     #endregion
 
+    #region Private Fields
+
+    private const string MusicLevelKey = "MusicLevel";
+    private const string EffectsLevelKey = "EffectsLevel";
+    private const float DefaultMusicLevel = 0.5f;
+    private const float DefaultEffectsLevel = 0.7f;
+
+    private float currentTrackVolume = 1f;
+
+    #endregion
+
     #region Properties
 
     public static SoundManager Instance { get; private set; }
@@ -45,14 +56,32 @@ public class SoundManager : MonoBehaviour
     public AudioSource SfxSource2 => sfxSource2;
     public AudioSource StepsSource => stepsSource;
 
+    //Position of the volume sliders, from 0 to 1
+    public float MusicLevel { get; private set; }
+    public float EffectsLevel { get; private set; }
+
+    public bool IsMusicMuted => musicSource.mute;
+    public bool AreEffectsMuted => sfxSource.mute;
+
     #endregion
 
     #region Unity Lifecycle
 
     private void Awake()
     {
+        //The title screen has its own copy, but the first one is still alive
+        if (Instance != null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         Instance = this;
         DontDestroyOnLoad(gameObject);
+
+        MusicLevel = PlayerPrefs.GetFloat(MusicLevelKey, DefaultMusicLevel);
+        EffectsLevel = PlayerPrefs.GetFloat(EffectsLevelKey, DefaultEffectsLevel);
+        ApplyLevels();
     }
 
     #endregion
@@ -60,14 +89,18 @@ public class SoundManager : MonoBehaviour
     #region Public API
 
     /// <summary>
-    /// Plays a music track in a loop.
+    /// Plays a music track in a loop. It doesn't restart if it is already playing.
     /// </summary>
     public void PlayMusic(string soundName)
     {
-        AudioClip clip = FindClip(musicSounds, soundName);
-        if (clip == null) return;
+        Sound track = FindSound(musicSounds, soundName);
+        if (track == null) return;
+        if (musicSource.isPlaying && musicSource.clip == track.Clip) return;
 
-        musicSource.clip = clip;
+        currentTrackVolume = track.Volume;
+        ApplyLevels();
+
+        musicSource.clip = track.Clip;
         musicSource.loop = true;
         musicSource.Play();
     }
@@ -97,62 +130,79 @@ public class SoundManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Mutes or unmutes the music and the voices.
+    /// Mutes or unmutes the music.
     /// </summary>
     public void ToggleMusic()
     {
         musicSource.mute = !musicSource.mute;
-        sfxSource2.mute = musicSource.mute;
     }
 
     /// <summary>
-    /// Mutes or unmutes the sound effects.
+    /// Mutes or unmutes the effects, the voices and the steps.
     /// </summary>
-    public void ToggleSFX()
+    public void ToggleEffects()
     {
-        sfxSource.mute = !sfxSource.mute;
-        stepsSource.mute = !stepsSource.mute;
+        SetEffectsMuted(!sfxSource.mute);
     }
 
     /// <summary>
-    /// Changes the volume of the effects. The steps are always quieter.
+    /// Changes and saves the music level. Also unmutes the music.
     /// </summary>
-    public void SFXVolume(float volume)
+    public void SetMusicLevel(float level)
     {
-        sfxSource.volume = volume;
-        stepsSource.volume = volume - 0.25f;
+        MusicLevel = level;
+        PlayerPrefs.SetFloat(MusicLevelKey, level);
+        musicSource.mute = false;
+        ApplyLevels();
     }
 
     /// <summary>
-    /// Changes the volume of the music.
+    /// Changes and saves the effects level. Also unmutes the effects.
     /// </summary>
-    public void MusicVolume(float volume)
+    public void SetEffectsLevel(float level)
     {
-        musicSource.volume = volume;
+        EffectsLevel = level;
+        PlayerPrefs.SetFloat(EffectsLevelKey, level);
+        SetEffectsMuted(false);
+        ApplyLevels();
     }
 
     #endregion
 
     #region Private Methods
 
-    private void PlayOnce(AudioSource source, Sound[] sounds, string soundName)
+    private void SetEffectsMuted(bool isMuted)
     {
-        AudioClip clip = FindClip(sounds, soundName);
-
-        if (clip != null) source.PlayOneShot(clip);
+        sfxSource.mute = isMuted;
+        sfxSource2.mute = isMuted;
+        stepsSource.mute = isMuted;
     }
 
-    private AudioClip FindClip(Sound[] sounds, string soundName)
+    //The level is squared because the ear notices small changes more when it is quiet
+    private void ApplyLevels()
+    {
+        float effectsVolume = EffectsLevel * EffectsLevel;
+
+        musicSource.volume = MusicLevel * MusicLevel * currentTrackVolume;
+        sfxSource.volume = effectsVolume;
+        sfxSource2.volume = effectsVolume;
+        stepsSource.volume = effectsVolume;
+    }
+
+    private void PlayOnce(AudioSource source, Sound[] sounds, string soundName)
+    {
+        Sound sound = FindSound(sounds, soundName);
+
+        if (sound != null) source.PlayOneShot(sound.Clip, sound.Volume);
+    }
+
+    private Sound FindSound(Sound[] sounds, string soundName)
     {
         Sound sound = Array.Find(sounds, candidate => candidate.Name == soundName);
 
-        if (sound == null)
-        {
-            Debug.LogWarning($"Sound not found: {soundName}");
-            return null;
-        }
+        if (sound == null) Debug.LogWarning($"Sound not found: {soundName}");
 
-        return sound.Clip;
+        return sound;
     }
 
     #endregion

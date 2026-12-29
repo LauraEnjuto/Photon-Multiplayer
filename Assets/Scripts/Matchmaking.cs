@@ -18,6 +18,12 @@ public class Matchmaking : MonoBehaviourPunCallbacks
     [Tooltip("Text with the number of players in the room.")]
     [SerializeField] private TMP_Text playerCount;
 
+    [Tooltip("Text with the name of the room, to share it with friends.")]
+    [SerializeField] private TMP_Text roomNameText;
+
+    [Tooltip("Message for the players that can't start the match.")]
+    [SerializeField] private GameObject waitingMessage;
+
     #endregion
 
     #region Unity Lifecycle
@@ -30,8 +36,10 @@ public class Matchmaking : MonoBehaviourPunCallbacks
             return;
         }
 
-        playButton.gameObject.SetActive(PhotonNetwork.IsMasterClient);
+        ShowStartButton();
         playButton.onClick.AddListener(StartMatch);
+
+        roomNameText.text = PhotonNetwork.OfflineMode ? "Solo match" : $"Room: {PhotonNetwork.CurrentRoom.Name}";
 
         SoundManager.Instance.PlaySFX("PlayerJoinRoom");
         UpdatePlayerCount();
@@ -63,12 +71,18 @@ public class Matchmaking : MonoBehaviourPunCallbacks
     /// </summary>
     public override void OnMasterClientSwitched(Player newMasterClient)
     {
-        playButton.gameObject.SetActive(PhotonNetwork.IsMasterClient);
+        ShowStartButton();
     }
 
     #endregion
 
     #region Private Methods
+
+    private void ShowStartButton()
+    {
+        playButton.gameObject.SetActive(PhotonNetwork.IsMasterClient);
+        waitingMessage.SetActive(!PhotonNetwork.IsMasterClient);
+    }
 
     private void StartMatch()
     {
@@ -83,7 +97,7 @@ public class Matchmaking : MonoBehaviourPunCallbacks
         //In the solo mode the bots fill the empty places
         int botCount = PhotonNetwork.OfflineMode ? SoloMode.BotCount : 0;
 
-        playerCount.text = (PhotonNetwork.CurrentRoom.PlayerCount + botCount).ToString();
+        playerCount.text = $"{PhotonNetwork.CurrentRoom.PlayerCount + botCount} / {PhotonNetwork.CurrentRoom.MaxPlayers}";
     }
 
     [PunRPC]

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Button that starts the single player mode from the title screen or the lobby.
+/// Button of the title screen that starts the single player mode.
 /// </summary>
 public class SoloButton : MonoBehaviour
 {
@@ -44,15 +44,7 @@ public class SoloButton : MonoBehaviour
             yield return new WaitUntil(() => PhotonNetwork.NetworkClientState == ClientState.Disconnected);
         }
 
-        //In the lobby the player already has a name
-        if (ChooseAName.Instance != null)
-        {
-            SoloMode.StartRoom();
-        }
-        else
-        {
-            SceneManager.LoadScene("ChooseAName");
-        }
+        SceneManager.LoadScene("ChooseAName");
     }
 
     #endregion

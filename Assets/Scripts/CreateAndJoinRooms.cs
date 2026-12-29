@@ -29,10 +29,18 @@ public class CreateAndJoinRooms : MonoBehaviourPunCallbacks
     /// </summary>
     public void CreateRoom()
     {
+        SoundManager.Instance.PlaySFX("Button");
+
+        //Without a name, the friends couldn't find the room
+        if (string.IsNullOrWhiteSpace(createInput.text))
+        {
+            messageText.text = "Write a room name";
+            return;
+        }
+
         RoomOptions roomOptions = new RoomOptions();
         roomOptions.MaxPlayers = 4;
 
-        SoundManager.Instance.PlaySFX("Button");
         messageText.text = "";
         PhotonNetwork.CreateRoom(createInput.text, roomOptions);
     }

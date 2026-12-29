@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Title screen: opens the next scene when the player presses Enter.
+/// Title screen: plays its music and starts the online mode.
 /// </summary>
 public class LoadScene : MonoBehaviour
 {
@@ -14,12 +14,6 @@ public class LoadScene : MonoBehaviour
 
     #endregion
 
-    #region Private Fields
-
-    private const float LoadDelaySeconds = 0.2f;
-
-    #endregion
-
     #region Unity Lifecycle
 
     private void Start()
@@ -27,20 +21,16 @@ public class LoadScene : MonoBehaviour
         SoundManager.Instance.PlayMusic("TitleTheme");
     }
 
-    private void Update()
-    {
-        if (Input.GetKeyDown(KeyCode.Return))
-        {
-            Invoke(nameof(LoadNextScene), LoadDelaySeconds);
-        }
-    }
-
     #endregion
 
-    #region Private Methods
+    #region Public API
 
-    private void LoadNextScene()
+    /// <summary>
+    /// Opens the online mode. Called by the Play with friends button.
+    /// </summary>
+    public void LoadNextScene()
     {
+        SoundManager.Instance.PlaySFX("Button");
         SceneManager.LoadScene(nextSceneName);
     }
 
