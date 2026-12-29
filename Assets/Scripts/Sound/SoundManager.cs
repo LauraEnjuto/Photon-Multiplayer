@@ -97,12 +97,12 @@ public class SoundManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Mutes or unmutes the music.
+    /// Mutes or unmutes the music and the voices.
     /// </summary>
     public void ToggleMusic()
     {
         musicSource.mute = !musicSource.mute;
-        sfxSource2.mute = !sfxSource.mute;
+        sfxSource2.mute = musicSource.mute;
     }
 
     /// <summary>
