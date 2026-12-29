@@ -17,6 +17,9 @@ public class CreateAndJoinRooms : MonoBehaviourPunCallbacks
     [Tooltip("Name of the room to join.")]
     [SerializeField] private TMP_InputField joinInput;
 
+    [Tooltip("Tells the player why a room can't be created or joined.")]
+    [SerializeField] private TMP_Text messageText;
+
     #endregion
 
     #region Public API
@@ -30,6 +33,7 @@ public class CreateAndJoinRooms : MonoBehaviourPunCallbacks
         roomOptions.MaxPlayers = 4;
 
         SoundManager.Instance.PlaySFX("Button");
+        messageText.text = "";
         PhotonNetwork.CreateRoom(createInput.text, roomOptions);
     }
 
@@ -39,6 +43,14 @@ public class CreateAndJoinRooms : MonoBehaviourPunCallbacks
     public void JoinRoom()
     {
         SoundManager.Instance.PlaySFX("Button");
+
+        if (string.IsNullOrWhiteSpace(joinInput.text))
+        {
+            messageText.text = "Write a room name";
+            return;
+        }
+
+        messageText.text = "";
         PhotonNetwork.JoinRoom(joinInput.text);
     }
 
@@ -51,6 +63,29 @@ public class CreateAndJoinRooms : MonoBehaviourPunCallbacks
         if (PhotonNetwork.OfflineMode) return;
 
         PhotonNetwork.LoadLevel("WaitingRoom");
+    }
+
+    /// <summary>
+    /// Photon callback: explains why the room can't be joined.
+    /// </summary>
+    public override void OnJoinRoomFailed(short returnCode, string message)
+    {
+        messageText.text = returnCode switch
+        {
+            ErrorCode.GameDoesNotExist => "Room not found",
+            ErrorCode.GameFull => "The room is full",
+            _ => "Can't join the room"
+        };
+    }
+
+    /// <summary>
+    /// Photon callback: explains why the room can't be created.
+    /// </summary>
+    public override void OnCreateRoomFailed(short returnCode, string message)
+    {
+        messageText.text = returnCode == ErrorCode.GameIdAlreadyExists
+            ? "That room already exists"
+            : "Can't create the room";
     }
 
     #endregion
