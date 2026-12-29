@@ -105,7 +105,7 @@ Gana quien tenga más puntos al acabar la última ronda.
 
 ## 📝 Créditos
 
-Hecho por **Laura E.** Empezó como un ejercicio de una clase de programación, usando solo los recursos que nos dieron.
+Empezó como un ejercicio de una clase de programación, usando solo los recursos que nos dieron.
 
 - Personajes y escenario: "Survival Shooter Tutorial", Unity Technologies
 - Música: ["Halloween for New Year (loop1)"](https://freesound.org/people/AudioCoffee/sounds/708430/), AudioCoffee, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)

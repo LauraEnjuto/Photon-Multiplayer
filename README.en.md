@@ -105,7 +105,7 @@ Whoever has the most points when the last round ends wins.
 
 ## 📝 Credits
 
-Made by **Laura E.** It started as an exercise for a programming class, using only the assets provided for it.
+It started as an exercise for a programming class, using only the assets provided for it.
 
 - Characters and environment: "Survival Shooter Tutorial", Unity Technologies
 - Music: ["Halloween for New Year (loop1)"](https://freesound.org/people/AudioCoffee/sounds/708430/), AudioCoffee, [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
