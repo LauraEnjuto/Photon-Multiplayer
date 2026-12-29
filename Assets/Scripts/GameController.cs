@@ -29,6 +29,9 @@ public class GameController : MonoBehaviour
     [Tooltip("Creates the bots in the solo mode.")]
     [SerializeField] private BotSpawner botSpawner;
 
+    [Tooltip("Time of the match, the same for all the players.")]
+    [SerializeField] private MatchClock matchClock;
+
     [Header("Raycast Settings")]
     [Tooltip("Distance between two checked positions, in meters.")]
     [SerializeField, Min(0.1f)] private float distanceBetweenChecks = 3f;
@@ -66,15 +69,18 @@ public class GameController : MonoBehaviour
     [Tooltip("Text with the winner of the match.")]
     [SerializeField] private TMP_Text gameResultTMP;
 
+    [Tooltip("Announces each new round.")]
+    [SerializeField] private RoundAnnouncer roundAnnouncer;
+
     #endregion
 
     #region Private Fields
 
     private const int MaxPlayers = 4;
     private const float GameOverDelaySeconds = 5f;
+    private const float CoinChangeDelaySeconds = 0.5f;
 
     private int currentRound = 1;
-    private float secondsLeft;
 
     #endregion
 
@@ -95,7 +101,6 @@ public class GameController : MonoBehaviour
 
     private void Start()
     {
-        secondsLeft = roundDurationSeconds * numberOfRounds;
         SoundManager.Instance.SfxSource2.pitch = 1f;
     }
 
@@ -117,6 +122,7 @@ public class GameController : MonoBehaviour
     {
         IsPlaying = true;
         SoundManager.Instance.PlayMusic("Theme");
+        matchClock.StartClock();
 
         spawnPlayer.SpawnPlayerStart();
 
@@ -125,8 +131,9 @@ public class GameController : MonoBehaviour
             botSpawner.SpawnBots();
         }
 
-        SpawnCoins();
-        StartCoroutine(PlayRounds());
+        //A player that joins late finds the coins already created
+        currentRound = GetRoundFromClock();
+        if (currentRound == 1) SpawnCoins();
     }
 
     #endregion
@@ -138,6 +145,7 @@ public class GameController : MonoBehaviour
         IsPlaying = false;
         StopAllCoroutines();
         DestroyCoins();
+        roundAnnouncer.Hide();
 
         timerTMP.color = Color.red;
         SoundManager.Instance.MusicSource.Stop();
@@ -150,12 +158,19 @@ public class GameController : MonoBehaviour
 
     private void LoadGameOverScene()
     {
+        //The room must not stay open with a finished match
+        if (!PhotonNetwork.OfflineMode && PhotonNetwork.InRoom)
+        {
+            PhotonNetwork.LeaveRoom();
+        }
+
         SceneManager.LoadScene("GameOverScene");
     }
 
     private void UpdateTimer()
     {
-        secondsLeft = Mathf.Max(0f, secondsLeft - Time.deltaTime);
+        float matchDurationSeconds = roundDurationSeconds * numberOfRounds;
+        float secondsLeft = Mathf.Max(0f, matchDurationSeconds - matchClock.ElapsedSeconds);
 
         int minutes = Mathf.FloorToInt(secondsLeft / 60);
         int seconds = Mathf.FloorToInt(secondsLeft % 60);
@@ -163,34 +178,50 @@ public class GameController : MonoBehaviour
         roundTMP.text = $"Round {currentRound}";
         timerTMP.text = $"{minutes:00}:{seconds:00}";
 
-        if (secondsLeft <= 0f) EndGame();
+        if (secondsLeft <= 0f)
+        {
+            EndGame();
+            return;
+        }
+
+        int round = GetRoundFromClock();
+        if (round != currentRound) StartRound(round);
     }
 
-    private IEnumerator PlayRounds()
+    private int GetRoundFromClock()
     {
-        int roundWithSound = numberOfRounds / 2;
+        int round = Mathf.FloorToInt(matchClock.ElapsedSeconds / roundDurationSeconds) + 1;
+        return Mathf.Clamp(round, 1, numberOfRounds);
+    }
 
-        while (currentRound < numberOfRounds)
+    private void StartRound(int round)
+    {
+        currentRound = round;
+        roundAnnouncer.Announce(round, round == numberOfRounds);
+
+        if (round == numberOfRounds / 2)
         {
-            if (currentRound == roundWithSound)
-            {
-                SoundManager.Instance.PlaySFX2("HavingFun");
-            }
-
-            yield return new WaitForSeconds(roundDurationSeconds);
-
-            DestroyCoins();
-
-            yield return new WaitForSeconds(0.5f);
-
-            currentRound++;
-            SpawnCoins();
+            SoundManager.Instance.PlaySFX2("HavingFun");
         }
+
+        StartCoroutine(ReplaceCoins());
+    }
+
+    private IEnumerator ReplaceCoins()
+    {
+        DestroyCoins();
+
+        yield return new WaitForSeconds(CoinChangeDelaySeconds);
+
+        SpawnCoins();
     }
 
     //Check a grid of positions and try to place a coin where there is floor
     private void SpawnCoins()
     {
+        //Room objects are only created by the master client, so there are no duplicates
+        if (!PhotonNetwork.IsMasterClient) return;
+
         for (float x = negativePosition.x; x < positivePosition.x; x += distanceBetweenChecks)
         {
             for (float z = negativePosition.y; z < positivePosition.y; z += distanceBetweenChecks)
@@ -212,12 +243,14 @@ public class GameController : MonoBehaviour
         Vector3 position = new Vector3(floorPoint.x, 0.1f, floorPoint.z);
         Quaternion rotation = Quaternion.Euler(0f, Random.Range(0, 360), 0f);
 
-        //Room objects are only created by the master client, so there are no duplicates
         PhotonNetwork.InstantiateRoomObject(coinPrefab.name, position, rotation);
     }
 
     private void DestroyCoins()
     {
+        //The master client destroys the coins for all the players
+        if (!PhotonNetwork.IsMasterClient) return;
+
         DestroyAllWithTag("Coin");
         DestroyAllWithTag("BigCoin");
     }
@@ -226,7 +259,7 @@ public class GameController : MonoBehaviour
     {
         foreach (GameObject coin in GameObject.FindGameObjectsWithTag(coinTag))
         {
-            Destroy(coin);
+            PhotonNetwork.Destroy(coin);
         }
     }
 

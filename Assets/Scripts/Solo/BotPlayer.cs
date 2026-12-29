@@ -73,11 +73,11 @@ public class BotPlayer : MonoBehaviour
     {
         if (other.CompareTag("Coin"))
         {
-            Collect(other.gameObject, 1);
+            Collect(other, 1);
         }
         else if (other.CompareTag("BigCoin"))
         {
-            Collect(other.gameObject, 5);
+            Collect(other, 5);
         }
     }
 
@@ -114,11 +114,12 @@ public class BotPlayer : MonoBehaviour
         characterController.Move(direction.normalized * speed * Time.deltaTime);
     }
 
-    private void Collect(GameObject coin, int points)
+    private void Collect(Collider coin, int points)
     {
         score += points;
         ScoreManager.Instance.UpdatePlayerScore(actorNumber, score);
-        PhotonNetwork.Destroy(coin);
+        CoinEffects.Instance.Play(coin.bounds.center, points);
+        PhotonNetwork.Destroy(coin.gameObject);
 
         //Wait a moment before looking for the next coin, so the bots can be beaten
         targetCoin = null;

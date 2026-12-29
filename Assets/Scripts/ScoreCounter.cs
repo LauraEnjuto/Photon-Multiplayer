@@ -42,11 +42,11 @@ public class ScoreCounter : MonoBehaviour
     {
         if (other.CompareTag("Coin"))
         {
-            Collect(other.gameObject, 1);
+            Collect(other, 1);
         }
         else if (other.CompareTag("BigCoin"))
         {
-            Collect(other.gameObject, 5);
+            Collect(other, 5);
         }
     }
 
@@ -54,8 +54,11 @@ public class ScoreCounter : MonoBehaviour
 
     #region Private Methods
 
-    private void Collect(GameObject coin, int points)
+    private void Collect(Collider coin, int points)
     {
+        //Every client detects the collision, so all the players see the effects
+        CoinEffects.Instance.Play(coin.bounds.center, points);
+
         if (view.IsMine)
         {
             SoundManager.Instance.PlaySFX("Coin");
@@ -65,7 +68,7 @@ public class ScoreCounter : MonoBehaviour
         //The master client destroys the coin for all the players
         if (PhotonNetwork.IsMasterClient)
         {
-            PhotonNetwork.Destroy(coin);
+            PhotonNetwork.Destroy(coin.gameObject);
         }
     }
 
