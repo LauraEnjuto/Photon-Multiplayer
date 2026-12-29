@@ -40,6 +40,9 @@ public class ScoreCounter : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        //Each player only collects coins in their own game
+        if (!view.IsMine) return;
+
         if (other.CompareTag("Coin"))
         {
             Collect(other, 1);
@@ -56,19 +59,27 @@ public class ScoreCounter : MonoBehaviour
 
     private void Collect(Collider coin, int points)
     {
-        //Every client detects the collision, so all the players see the effects
-        CoinEffects.Instance.Play(coin.bounds.center, points);
+        SoundManager.Instance.PlaySFX("Coin");
+        AddScore(points);
 
-        if (view.IsMine)
-        {
-            SoundManager.Instance.PlaySFX("Coin");
-            AddScore(points);
-        }
+        int coinViewId = coin.GetComponent<PhotonView>().ViewID;
+        view.RPC(nameof(CollectCoinRPC), RpcTarget.All, coinViewId, points);
+    }
 
-        //The master client destroys the coin for all the players
+    //Every client hides the coin at once, so it can't give points again
+    [PunRPC]
+    private void CollectCoinRPC(int coinViewId, int points)
+    {
+        PhotonView coinView = PhotonView.Find(coinViewId);
+        if (coinView == null || !coinView.gameObject.activeSelf) return;
+
+        CoinEffects.Instance.Play(coinView.GetComponent<Collider>().bounds.center, points);
+        coinView.gameObject.SetActive(false);
+
+        //Only the master client can destroy a coin for all the players
         if (PhotonNetwork.IsMasterClient)
         {
-            PhotonNetwork.Destroy(coin.gameObject);
+            PhotonNetwork.Destroy(coinView.gameObject);
         }
     }
 
